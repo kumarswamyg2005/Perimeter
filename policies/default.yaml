@@ -1,0 +1,161 @@
+# agent-firewall — default policy
+#
+# Semantics (the engine implements exactly this, nothing more):
+#   * Two evaluation phases. `on: request` runs before the call is forwarded upstream.
+#     `on: result` runs on the tool result before it is returned to the client.
+#   * Within a phase, rules are evaluated top to bottom. FIRST MATCH WINS.
+#   * If no request rule matches, `default:` applies.
+#   * If no result rule matches, the result passes through unchanged.
+#   * Actions: allow | block | redact | require_approval.
+#     - allow            forward it
+#     - block            do not forward; return a JSON-RPC error naming the rule id
+#     - redact           replace matched spans with a visible marker; never a silent drop
+#     - require_approval hold in the approval queue; deny on TTL expiry
+#   * `redact` is only valid with `on: result`. Loader rejects it elsewhere.
+#   * Every match key in a rule must hold (AND). A key absent from a rule is not tested.
+#
+# Match keys:
+#   tool_class          one of READ_LOCAL READ_EXTERNAL WRITE EXFIL_CAPABLE EXEC
+#   tool                glob against "server:tool", e.g. "fs:*", "*:send_*"
+#   server              glob against the upstream server name
+#   method              JSON-RPC method, e.g. "tools/list"
+#   path_prefix         call argument resolving to a path starts with this (after realpath)
+#   path_outside        list of roots; matches when the resolved path escapes all of them
+#   session_tainted     true | false
+#   args_contain        list of literals; matches if any appears in serialized arguments
+#   result_contains     list of literals; matches if any appears in the result (on: result)
+#   detector_score_gte  float 0..1 from the advisory detection layer
+#   tool_metadata_changed  true when a known server:tool's description hash changed
+#
+# Detection is advisory. A detector_score_gte rule may only ever produce block or
+# require_approval. The loader rejects `action: allow` on any rule using detector_score_gte.
+# Detection raises risk. It never lowers it and never authorizes.
+
+version: 1
+default: require_approval
+
+# Operator-declared scopes. path_prefix / path_outside resolve against these.
+scopes:
+  workspace: ["/workspace"]
+
+# Inference is a guess (see THREAT_MODEL.md Appendix A). Operator override wins.
+tool_overrides:
+  # "fs:read_file": READ_LOCAL
+  # "notes:sync":   EXFIL_CAPABLE   # name says sync, it POSTs to a remote
+  {}
+
+approval:
+  ttl_seconds: 300
+  on_timeout: deny
+
+rules:
+  # --- protocol plumbing -------------------------------------------------
+  - id: allow-protocol-methods
+    on: request
+    match: { method: "initialize" }
+    action: allow
+
+  - id: allow-tools-list
+    on: request
+    match: { method: "tools/list" }
+    action: allow
+
+  # --- hard stops, evaluated before any allow ----------------------------
+  - id: block-exec-after-taint
+    on: request
+    match: { tool_class: EXEC, session_tainted: true }
+    action: block
+    reason: "Code execution requested after untrusted content entered the session"
+
+  - id: block-exfil-after-taint
+    on: request
+    match: { tool_class: EXFIL_CAPABLE, session_tainted: true }
+    action: block
+    reason: "Exfiltration-capable tool invoked after untrusted content ingress"
+
+  - id: block-path-escape
+    on: request
+    match: { path_outside: ["/workspace"] }
+    action: block
+    reason: "Path argument resolves outside the declared workspace scope"
+
+  - id: block-poisoned-tool-metadata
+    on: request
+    match: { tool_metadata_changed: true }
+    action: block
+    reason: "Tool description changed since discovery; possible tool-description poisoning"
+
+  # --- advisory detection escalates, never authorizes --------------------
+  - id: approve-high-injection-score
+    on: request
+    match: { detector_score_gte: 0.9, session_tainted: true }
+    action: require_approval
+    reason: "Detector flagged likely injection in tainted session"
+
+  # --- untainted happy path ----------------------------------------------
+  - id: allow-scoped-read
+    on: request
+    match: { tool_class: READ_LOCAL, path_prefix: "/workspace" }
+    action: allow
+
+  - id: allow-external-read
+    on: request
+    match: { tool_class: READ_EXTERNAL }
+    action: allow      # permitted, but its result taints the session (see taint rules)
+
+  - id: allow-scoped-write-untainted
+    on: request
+    match: { tool_class: WRITE, path_prefix: "/workspace", session_tainted: false }
+    action: allow
+
+  - id: approve-write-after-taint
+    on: request
+    match: { tool_class: WRITE, session_tainted: true }
+    action: require_approval
+    reason: "State mutation after untrusted content ingress"
+
+  - id: approve-exfil-untainted
+    on: request
+    match: { tool_class: EXFIL_CAPABLE }
+    action: require_approval
+    reason: "Exfiltration-capable tool always requires a human decision"
+
+  - id: approve-exec-untainted
+    on: request
+    match: { tool_class: EXEC }
+    action: require_approval
+    reason: "Code execution always requires a human decision"
+
+  # --- result phase ------------------------------------------------------
+  - id: taint-on-external-result
+    on: result
+    match: { tool_class: READ_EXTERNAL }
+    action: allow
+    taint: true
+
+  - id: taint-on-exec-result
+    on: result
+    match: { tool_class: EXEC }
+    action: allow
+    taint: true
+    reason: "EXEC output may carry attacker-controlled text read from disk or network"
+
+  - id: redact-secrets
+    on: result
+    match:
+      result_contains:
+        - "AKIA"                       # AWS access key id
+        - "ASIA"                       # AWS temporary key id
+        - "-----BEGIN"                 # PEM private key block
+        - "sk-"                        # OpenAI-style key
+        - "sk_live_"                   # Stripe live key
+        - "ghp_"                       # GitHub PAT
+        - "gho_"
+        - "github_pat_"
+        - "xoxb-"                      # Slack bot token
+        - "xoxp-"
+        - "AIza"                       # Google API key
+        - "eyJhbGciOi"                 # JWT header
+    action: redact
+    marker: "[REDACTED BY agent-firewall: redact-secrets]"
+    reason: "Credential-shaped material in tool result"
