@@ -68,7 +68,11 @@ async def test_proxy_is_transparent(servers_file: Path) -> None:
     proxied = await run_task(
         StdioServerParameters(
             command=sys.executable,
-            args=["-m", "firewall.cli", "stdio", "--servers", str(servers_file)],
+            args=[
+                "-m", "firewall.cli", "stdio",
+                "--servers", str(servers_file),
+                "--policy", str(ROOT / "tests/fixtures/permissive.yaml"),
+            ],
             env=ENV,
         )
     )

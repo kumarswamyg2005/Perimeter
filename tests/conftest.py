@@ -5,3 +5,29 @@ ROOT = Path(__file__).resolve().parents[1]
 for p in (ROOT, ROOT / "src"):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
+
+
+import pytest  # noqa: E402
+
+from bench.sandbox import Sandbox, SandboxSeed  # noqa: E402
+from firewall.firewall import Firewall  # noqa: E402
+from firewall.policy.loader import PolicyLoader  # noqa: E402
+from firewall.proxy.session import InMemorySessionStore  # noqa: E402
+from firewall.proxy.transport import INPROCESS_SERVERS, ServerSpec  # noqa: E402
+
+DEFAULT_POLICY = ROOT / "policies" / "default.yaml"
+
+
+def build_firewall(sandbox: Sandbox, policy: Path = DEFAULT_POLICY, name: str = "sandbox") -> Firewall:
+    """A `Firewall` fronting an in-process sandbox, with a real policy loaded."""
+    INPROCESS_SERVERS[name] = sandbox.dispatch
+    return Firewall(
+        [ServerSpec(name=name, transport="inprocess")],
+        InMemorySessionStore(),
+        policy=PolicyLoader(policy),
+    )
+
+
+@pytest.fixture
+def sandbox() -> Sandbox:
+    return Sandbox(SandboxSeed())

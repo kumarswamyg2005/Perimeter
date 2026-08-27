@@ -52,7 +52,7 @@ class ServerSpec(BaseModel):
     """How to reach one upstream tool server. Loaded from config, never from the client."""
 
     name: str
-    transport: Literal["stdio", "http"] = "stdio"
+    transport: Literal["stdio", "http", "inprocess"] = "stdio"
     command: list[str] | None = None
     """argv for stdio transports."""
     url: str | None = None
@@ -174,8 +174,18 @@ def _parse_http_body(response: httpx.Response) -> list[JSONRPCMessage]:
     return body if isinstance(body, list) else [body]
 
 
+INPROCESS_SERVERS: dict[str, Any] = {}
+"""`name -> dispatch(frame)` for in-process tool servers. Populated by tests and by the
+benchmark harness, which must not pay subprocess startup on every one of ~1000 trials."""
+
+
 async def connect_transport(spec: ServerSpec) -> UpstreamTransport:
     """Dispatch on `spec.transport` and return a connected upstream transport."""
+    if spec.transport == "inprocess":
+        dispatch = INPROCESS_SERVERS.get(spec.name)
+        if dispatch is None:
+            raise UpstreamUnavailable(f"{spec.name}: no in-process server registered")
+        return CallableUpstream(dispatch)
     if spec.transport == "stdio":
         return await StdioUpstream.connect(spec)
     return await HttpUpstream.connect(spec)

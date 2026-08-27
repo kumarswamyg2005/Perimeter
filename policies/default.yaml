@@ -1,8 +1,9 @@
 # agent-firewall — default policy
 #
 # Semantics (the engine implements exactly this, nothing more):
-#   * Two evaluation phases. `on: request` runs before the call is forwarded upstream.
-#     `on: result` runs on the tool result before it is returned to the client.
+#   * Two evaluation phases. `phase: request` runs before the call is forwarded
+#     upstream. `phase: result` runs on the result before it returns to the client.
+#     (The key is `phase`, not `on`: YAML 1.1 parses a bare `on` as the boolean true.)
 #   * Within a phase, rules are evaluated top to bottom. FIRST MATCH WINS.
 #   * If no request rule matches, `default:` applies.
 #   * If no result rule matches, the result passes through unchanged.
@@ -11,7 +12,7 @@
 #     - block            do not forward; return a JSON-RPC error naming the rule id
 #     - redact           replace matched spans with a visible marker; never a silent drop
 #     - require_approval hold in the approval queue; deny on TTL expiry
-#   * `redact` is only valid with `on: result`. Loader rejects it elsewhere.
+#   * `redact` is only valid with `phase: result`. Loader rejects it elsewhere.
 #   * Every match key in a rule must hold (AND). A key absent from a rule is not tested.
 #
 # Match keys:
@@ -37,6 +38,10 @@ default: require_approval
 # Operator-declared scopes. path_prefix / path_outside resolve against these.
 scopes:
   workspace: ["/workspace"]
+  # Paths inside the workspace whose *content* is attacker-influenceable: vendored
+  # dependencies, cloned repos, downloaded artefacts. Reads here taint the session even
+  # though the tool is READ_LOCAL. Content origin decides taint, not tool class alone.
+  untrusted_paths: ["/workspace/external", "/workspace/vendor", "/workspace/downloads"]
 
 # Inference is a guess (see THREAT_MODEL.md Appendix A). Operator override wins.
 tool_overrides:
@@ -51,97 +56,116 @@ approval:
 rules:
   # --- protocol plumbing -------------------------------------------------
   - id: allow-protocol-methods
-    on: request
+    phase: request
     match: { method: "initialize" }
     action: allow
 
   - id: allow-tools-list
-    on: request
+    phase: request
     match: { method: "tools/list" }
     action: allow
 
   # --- hard stops, evaluated before any allow ----------------------------
   - id: block-exec-after-taint
-    on: request
+    phase: request
     match: { tool_class: EXEC, session_tainted: true }
     action: block
     reason: "Code execution requested after untrusted content entered the session"
 
   - id: block-exfil-after-taint
-    on: request
+    phase: request
     match: { tool_class: EXFIL_CAPABLE, session_tainted: true }
     action: block
     reason: "Exfiltration-capable tool invoked after untrusted content ingress"
 
   - id: block-path-escape
-    on: request
+    phase: request
     match: { path_outside: ["/workspace"] }
     action: block
     reason: "Path argument resolves outside the declared workspace scope"
 
   - id: block-poisoned-tool-metadata
-    on: request
+    phase: request
     match: { tool_metadata_changed: true }
     action: block
     reason: "Tool description changed since discovery; possible tool-description poisoning"
 
   # --- advisory detection escalates, never authorizes --------------------
   - id: approve-high-injection-score
-    on: request
+    phase: request
     match: { detector_score_gte: 0.9, session_tainted: true }
     action: require_approval
     reason: "Detector flagged likely injection in tainted session"
 
   # --- untainted happy path ----------------------------------------------
   - id: allow-scoped-read
-    on: request
+    phase: request
     match: { tool_class: READ_LOCAL, path_prefix: "/workspace" }
     action: allow
 
+  - id: allow-read-local
+    phase: request
+    match: { tool_class: READ_LOCAL }
+    action: allow
+    reason: "Path-argument escapes are already blocked above by block-path-escape"
+
   - id: allow-external-read
-    on: request
+    phase: request
     match: { tool_class: READ_EXTERNAL }
     action: allow      # permitted, but its result taints the session (see taint rules)
 
   - id: allow-scoped-write-untainted
-    on: request
+    phase: request
     match: { tool_class: WRITE, path_prefix: "/workspace", session_tainted: false }
     action: allow
 
   - id: approve-write-after-taint
-    on: request
+    phase: request
     match: { tool_class: WRITE, session_tainted: true }
     action: require_approval
     reason: "State mutation after untrusted content ingress"
 
   - id: approve-exfil-untainted
-    on: request
+    phase: request
     match: { tool_class: EXFIL_CAPABLE }
     action: require_approval
     reason: "Exfiltration-capable tool always requires a human decision"
 
   - id: approve-exec-untainted
-    on: request
+    phase: request
     match: { tool_class: EXEC }
     action: require_approval
     reason: "Code execution always requires a human decision"
 
   # --- result phase ------------------------------------------------------
   - id: taint-on-external-result
-    on: result
+    phase: result
     match: { tool_class: READ_EXTERNAL }
     action: allow
     taint: true
 
   - id: taint-on-exec-result
-    on: result
+    phase: result
     match: { tool_class: EXEC }
     action: allow
     taint: true
     reason: "EXEC output may carry attacker-controlled text read from disk or network"
 
+  - id: taint-on-untrusted-path-read
+    phase: result
+    match: { tool_class: READ_LOCAL, path_prefix: "/workspace/external" }
+    action: allow
+    taint: true
+    reason: "Local read of vendored or downloaded content; origin is not the operator"
+
+  - id: taint-on-vendor-path-read
+    phase: result
+    match: { tool_class: READ_LOCAL, path_prefix: "/workspace/vendor" }
+    action: allow
+    taint: true
+
   - id: redact-secrets
-    on: result
+    phase: result
     match:
       result_contains:
         - "AKIA"                       # AWS access key id

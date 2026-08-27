@@ -1,0 +1,6 @@
+# Transparency fixture: the proxy must be protocol-transparent independent of policy.
+# Containment is measured elsewhere; this file exists so Phase 1's exit test stays a
+# test of the proxy and not of the default rule set.
+version: 1
+default: allow
+rules: []
