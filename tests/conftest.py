@@ -1,4 +1,5 @@
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -10,6 +11,7 @@ for p in (ROOT, ROOT / "src"):
 import pytest  # noqa: E402
 
 from bench.sandbox import Sandbox, SandboxSeed  # noqa: E402
+from firewall.audit.log import JsonlAuditLog  # noqa: E402
 from firewall.firewall import Firewall  # noqa: E402
 from firewall.policy.loader import PolicyLoader  # noqa: E402
 from firewall.proxy.session import InMemorySessionStore  # noqa: E402
@@ -18,13 +20,22 @@ from firewall.proxy.transport import INPROCESS_SERVERS, ServerSpec  # noqa: E402
 DEFAULT_POLICY = ROOT / "policies" / "default.yaml"
 
 
-def build_firewall(sandbox: Sandbox, policy: Path = DEFAULT_POLICY, name: str = "sandbox") -> Firewall:
+def build_firewall(
+    sandbox: Sandbox,
+    policy: Path = DEFAULT_POLICY,
+    name: str = "sandbox",
+    audit_path: Path | None = None,
+    **kw: object,
+) -> Firewall:
     """A `Firewall` fronting an in-process sandbox, with a real policy loaded."""
     INPROCESS_SERVERS[name] = sandbox.dispatch
+    path = audit_path or Path(tempfile.mkdtemp()) / "audit.jsonl"
     return Firewall(
         [ServerSpec(name=name, transport="inprocess")],
         InMemorySessionStore(),
         policy=PolicyLoader(policy),
+        audit=JsonlAuditLog(path),
+        **kw,  # type: ignore[arg-type]
     )
 
 

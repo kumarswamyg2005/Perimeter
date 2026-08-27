@@ -11,3 +11,4 @@ bench/out/
 models/
 *.onnx
 node_modules/
+audit/

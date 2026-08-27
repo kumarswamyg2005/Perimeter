@@ -3,14 +3,17 @@
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 from typing import Any
 
+from firewall.audit.log import AuditSink, JsonlAuditLog, open_audit
 from firewall.config import Settings
 from firewall.policy.engine import CallContext, PolicyEngine
 from firewall.policy.loader import PolicyLoader
 from firewall.proxy.interceptor import Decision, PendingCall, Proxy
 from firewall.proxy.session import InMemorySessionStore, Session, SessionStore, ToolInfo
 from firewall.proxy.transport import ServerSpec
+from firewall.taint import tracker
 from firewall.taint.classifier import classify, hash_description
 
 log = logging.getLogger("firewall.decision")
@@ -24,9 +27,11 @@ class Firewall(Proxy):
         specs: list[ServerSpec],
         sessions: SessionStore,
         policy: PolicyLoader | None = None,
+        audit: AuditSink | None = None,
     ) -> None:
         super().__init__(specs, sessions)
         self.policy_loader = policy
+        self.audit = audit or JsonlAuditLog(Path("audit/firewall.jsonl"))
         self._description_hashes: dict[str, str] = {}
         self._changed_tools: set[str] = set()
 
@@ -42,6 +47,7 @@ class Firewall(Proxy):
             specs or [],
             sessions or InMemorySessionStore(settings.session_ttl_seconds),
             policy=loader,
+            audit=open_audit(settings.audit_path, settings.postgres_url),
         )
 
     @property
@@ -106,24 +112,25 @@ class Firewall(Proxy):
         engine = self.engine
         if engine is None:
             return Decision(action="allow", rule_id="passthrough")
-        result = engine.evaluate(self._context(session, call))
-        decision = Decision(
-            action=result.action, rule_id=result.rule_id, reason=result.reason
-        )
+        ctx = self._context(session, call)
+        result = engine.evaluate(ctx)
+        decision = Decision(action=result.action, rule_id=result.rule_id, reason=result.reason)
         if decision.action == "require_approval":
             decision = await self._await_approval(session, call, decision)
-        log.info(
-            "decision",
-            extra={
-                "session_id": session.id,
-                "correlation_id": call.correlation_id,
-                "phase": "request",
-                "tool": f"{call.server}:{call.tool}",
-                "tool_class": call.tool_class,
-                "tainted": session.tainted,
-                "action": decision.action,
-                "rule_id": decision.rule_id,
-            },
+        risk = tracker.assess(call.tool_class, session.tainted)
+        self._audit(
+            session,
+            call,
+            phase="request",
+            action=decision.action,
+            rule_id=decision.rule_id,
+            reason=decision.reason,
+            high_risk=risk.high,
+            risk_factors=risk.factors,
+            arguments=call.arguments,
+            detector_score=decision.detector_score,
+            detector_tags=decision.detector_tags,
+            tool_metadata_changed=ctx.tool_metadata_changed,
         )
         return decision
 
@@ -144,22 +151,43 @@ class Firewall(Proxy):
         if engine is None:
             return result
         text = result_text(result)
-        outcome = engine.evaluate(
-            self._context(session, call, phase="result", result_text=text)
-        )
+        outcome = engine.evaluate(self._context(session, call, phase="result", result_text=text))
         if outcome.action == "redact":
             result = redact_result(result, outcome.marker, self._secret_literals())
-            log.info(
-                "decision",
-                extra={
-                    "session_id": session.id,
-                    "correlation_id": call.correlation_id,
-                    "phase": "result",
-                    "action": "redact",
-                    "rule_id": outcome.rule_id,
-                },
-            )
+        newly_tainted = False
+        if outcome.taint and not session.tainted:
+            session.mark_tainted(tracker.taint_source(call.server, call.tool))
+            newly_tainted = True
+        elif outcome.taint:
+            session.mark_tainted(tracker.taint_source(call.server, call.tool))
+        self._audit(
+            session,
+            call,
+            phase="result",
+            action=outcome.action,
+            rule_id=outcome.rule_id,
+            reason=outcome.reason,
+            taint_applied=outcome.taint,
+            newly_tainted=newly_tainted,
+            result_bytes=len(text),
+        )
         return result
+
+    def _audit(self, session: Session, call: PendingCall, **fields: Any) -> None:
+        """Write one sealed decision record and mirror it to the structured log."""
+        record = {
+            "kind": "decision",
+            "session_id": session.id,
+            "correlation_id": call.correlation_id,
+            "server": call.server,
+            "tool": call.tool,
+            "tool_class": call.tool_class,
+            "tainted": session.tainted,
+            "taint_sources": list(session.taint_sources),
+            **fields,
+        }
+        self.audit.record(**record)
+        log.info("decision", extra=record)
 
     def _secret_literals(self) -> list[str]:
         """Literals any active redact rule is watching for."""

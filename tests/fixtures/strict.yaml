@@ -1,0 +1,9 @@
+# A candidate policy used to exercise replay: local reads need approval too.
+version: 1
+default: block
+rules:
+  - id: strict-block-everything-external
+    phase: request
+    match: { tool_class: READ_EXTERNAL }
+    action: block
+    reason: "candidate policy: no external reads at all"
