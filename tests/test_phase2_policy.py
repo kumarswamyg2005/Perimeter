@@ -7,12 +7,12 @@ from pathlib import Path
 import pytest
 import yaml
 
-from firewall.firewall import redact_result, result_text
-from firewall.policy.engine import CallContext, PolicyEngine
-from firewall.policy.loader import PolicyError, PolicyLoader, load_policy
-from firewall.policy.rules import Match, Policy, Rule
-from firewall.proxy.session import ToolInfo
-from firewall.taint.classifier import classify
+from perimeter.firewall import redact_result, result_text
+from perimeter.policy.engine import CallContext, PolicyEngine
+from perimeter.policy.loader import PolicyError, PolicyLoader, load_policy
+from perimeter.policy.rules import Match, Policy, Rule
+from perimeter.proxy.session import ToolInfo
+from perimeter.taint.classifier import classify
 
 DEFAULT = Path("policies/default.yaml")
 

@@ -1,4 +1,4 @@
-# agent-firewall. `make help` lists targets. Everything runs in a local venv.
+# Perimeter. `make help` lists targets. Everything runs in a local venv.
 .DEFAULT_GOAL := help
 VENV := .venv
 PY := $(VENV)/bin/python
@@ -18,20 +18,20 @@ install: venv ## Install the package with dev + detect extras
 	@$(PIP) install -q -e ".[dev,detect]"
 
 model: ## Export the DeBERTa injection classifier to ONNX (cached in models/)
-	@$(PY) -c "from firewall.detect.model import InjectionClassifier as C; C().score('warm')"
+	@$(PY) -c "from perimeter.detect.model import InjectionClassifier as C; C().score('warm')"
 
 lint: ## ruff check + format check
 	@$(VENV)/bin/ruff check src bench tests
 	@$(VENV)/bin/ruff format --check src bench tests
 
 type: ## mypy strict
-	@$(VENV)/bin/mypy src/firewall
+	@$(VENV)/bin/mypy src/perimeter
 
 test: ## Run the test suite
 	@$(PY) -m pytest tests -q
 
 cov: ## Coverage gate on policy and taint (>80%)
-	@$(PY) -m pytest tests -q --cov=src/firewall/policy --cov=src/firewall/taint \
+	@$(PY) -m pytest tests -q --cov=src/perimeter/policy --cov=src/perimeter/taint \
 	  --cov-report=term-missing --cov-fail-under=80
 
 corpus: ## (Re)generate the attack and benign corpora

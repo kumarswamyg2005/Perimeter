@@ -1,14 +1,27 @@
-*.onnx
+# Python
+__pycache__/
 *.pyc
-.coverage
-.env
+.venv/
+
+# Tooling caches
 .mypy_cache/
 .pytest_cache/
 .ruff_cache/
-.venv/
-__pycache__/
-audit/
-bench/out/
+.coverage
 htmlcov/
-models/
+
+# Secrets
+.env
+
+# Runtime output. These are root-anchored on purpose: a bare "audit/" also matches
+# src/perimeter/audit/, which silently kept three source modules out of the repo.
+# Note that .gitignore has no trailing comments - a "#" mid-line is part of the pattern.
+/audit/
+/bench/out/
+
+# Downloaded model weights. Never vendored.
+/models/
+*.onnx
+*.safetensors
+
 node_modules/

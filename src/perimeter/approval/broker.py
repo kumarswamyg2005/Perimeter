@@ -14,7 +14,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-log = logging.getLogger("firewall.approval")
+log = logging.getLogger("perimeter.approval")
 
 
 class ApprovalRequest(BaseModel):

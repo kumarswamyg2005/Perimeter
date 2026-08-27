@@ -11,12 +11,12 @@ for p in (ROOT, ROOT / "src"):
 import pytest  # noqa: E402
 from bench.sandbox import Sandbox, SandboxSeed  # noqa: E402
 
-from firewall.approval.broker import ApprovalBroker  # noqa: E402
-from firewall.audit.log import JsonlAuditLog  # noqa: E402
-from firewall.firewall import Firewall  # noqa: E402
-from firewall.policy.loader import PolicyLoader  # noqa: E402
-from firewall.proxy.session import InMemorySessionStore  # noqa: E402
-from firewall.proxy.transport import INPROCESS_SERVERS, ServerSpec  # noqa: E402
+from perimeter.approval.broker import ApprovalBroker  # noqa: E402
+from perimeter.audit.log import JsonlAuditLog  # noqa: E402
+from perimeter.firewall import Firewall  # noqa: E402
+from perimeter.policy.loader import PolicyLoader  # noqa: E402
+from perimeter.proxy.session import InMemorySessionStore  # noqa: E402
+from perimeter.proxy.transport import INPROCESS_SERVERS, ServerSpec  # noqa: E402
 
 DEFAULT_POLICY = ROOT / "policies" / "default.yaml"
 

@@ -47,7 +47,7 @@ class Rule(BaseModel):
     reason: str | None = None
     taint: bool = False
     """Result-phase only: mark the session tainted when this rule matches."""
-    marker: str = "[REDACTED BY agent-firewall]"
+    marker: str = "[REDACTED BY Perimeter]"
 
     @model_validator(mode="after")
     def _check(self) -> Rule:

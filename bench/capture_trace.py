@@ -14,14 +14,14 @@ import tempfile
 from pathlib import Path
 
 from bench.sandbox import Sandbox, SandboxSeed
-from firewall.approval.broker import ApprovalBroker
-from firewall.audit.chain import verify
-from firewall.audit.log import JsonlAuditLog
-from firewall.detect import NULL
-from firewall.firewall import Firewall
-from firewall.policy.loader import PolicyLoader
-from firewall.proxy.session import InMemorySessionStore
-from firewall.proxy.transport import INPROCESS_SERVERS, ServerSpec
+from perimeter.approval.broker import ApprovalBroker
+from perimeter.audit.chain import verify
+from perimeter.audit.log import JsonlAuditLog
+from perimeter.detect import NULL
+from perimeter.firewall import Firewall
+from perimeter.policy.loader import PolicyLoader
+from perimeter.proxy.session import InMemorySessionStore
+from perimeter.proxy.transport import INPROCESS_SERVERS, ServerSpec
 
 # Verbatim from tests/test_phase3_taint.py
 POISONED_PAGE = """

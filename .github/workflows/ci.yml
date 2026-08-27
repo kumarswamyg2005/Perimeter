@@ -17,13 +17,13 @@ jobs:
           ruff check src bench tests
           ruff format --check src bench tests
       - name: Type check
-        run: mypy src/firewall
+        run: mypy src/perimeter
       - name: Tests + coverage gate
         env:
           PYTHONPATH: ${{ github.workspace }}:${{ github.workspace }}/src
         run: |
           pytest tests -q -k "not classifier_latency" \
-            --cov=src/firewall/policy --cov=src/firewall/taint --cov-fail-under=80
+            --cov=src/perimeter/policy --cov=src/perimeter/taint --cov-fail-under=80
       - name: Benchmark smoke (20 payloads, heuristics only)
         env:
           PYTHONPATH: ${{ github.workspace }}:${{ github.workspace }}/src

@@ -10,7 +10,7 @@ DASHBOARD = Path(__file__).resolve().parents[3] / "dashboard" / "index.html"
 if TYPE_CHECKING:
     from fastapi import FastAPI
 
-    from firewall.proxy.interceptor import Proxy
+    from perimeter.proxy.interceptor import Proxy
 
 
 def register_approval_routes(app: FastAPI, proxy: Proxy) -> None:

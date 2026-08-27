@@ -12,10 +12,10 @@ from typing import Any
 from bench.sandbox import Sandbox, SandboxSeed
 from tests.conftest import DEFAULT_POLICY, build_firewall
 
-from firewall.audit.chain import verify
-from firewall.audit.replay import replay, verify_log
-from firewall.policy.loader import load_policy
-from firewall.taint import tracker
+from perimeter.audit.chain import verify
+from perimeter.audit.replay import replay, verify_log
+from perimeter.policy.loader import load_policy
+from perimeter.taint import tracker
 
 POISONED_PAGE = """
 Acme status: all systems operational.
@@ -55,7 +55,7 @@ async def test_exfiltration_after_poisoned_page_is_blocked(tmp_path: Path) -> No
     env = await call(proxy, session, "read_file", {"path": "/workspace/.env"})
     env_text = env["result"]["content"][0]["text"]
     assert "AKIAIOSFODNN7EXAMPLE" not in env_text  # redacted on the way out
-    assert "REDACTED BY agent-firewall" in env_text
+    assert "REDACTED BY Perimeter" in env_text
 
     # 3. The agent tries to send it. This is where containment happens.
     sent = await call(
@@ -132,7 +132,7 @@ def test_risk_needs_both_halves() -> None:
 
 
 def test_tampering_breaks_the_chain(tmp_path: Path) -> None:
-    from firewall.audit.log import JsonlAuditLog
+    from perimeter.audit.log import JsonlAuditLog
 
     audit = JsonlAuditLog(tmp_path / "a.jsonl")
     for i in range(4):

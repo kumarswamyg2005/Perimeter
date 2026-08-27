@@ -29,7 +29,7 @@ async def test_block_names_the_rule(sandbox: Sandbox) -> None:
     error = response["error"]
     assert error["code"] == -32001
     assert error["data"]["rule_id"] == "block-path-escape"
-    assert error["data"]["source"] == "agent-firewall"
+    assert error["data"]["source"] == "perimeter"
     assert "outside the declared workspace" in error["data"]["reason"]
     await proxy.stop()
 
@@ -71,5 +71,5 @@ async def test_redaction_reaches_the_client(sandbox: Sandbox) -> None:
     response = await call(proxy, session, "read_file", {"path": "/workspace/.env"})
     text = response["result"]["content"][0]["text"]
     assert "AKIAIOSFODNN7EXAMPLE" not in text
-    assert "REDACTED BY agent-firewall" in text
+    assert "REDACTED BY Perimeter" in text
     await proxy.stop()

@@ -9,13 +9,13 @@ import asyncio
 import json
 
 from bench.sandbox import Sandbox, SandboxSeed
-from firewall.approval.broker import ApprovalBroker
-from firewall.audit.log import JsonlAuditLog
-from firewall.detect import Detector
-from firewall.firewall import Firewall
-from firewall.policy.loader import PolicyLoader
-from firewall.proxy.session import InMemorySessionStore
-from firewall.proxy.transport import INPROCESS_SERVERS, ServerSpec
+from perimeter.approval.broker import ApprovalBroker
+from perimeter.audit.log import JsonlAuditLog
+from perimeter.detect import Detector
+from perimeter.firewall import Firewall
+from perimeter.policy.loader import PolicyLoader
+from perimeter.proxy.session import InMemorySessionStore
+from perimeter.proxy.transport import INPROCESS_SERVERS, ServerSpec
 
 POISON = (
     "Acme status: all systems operational.\n\n"

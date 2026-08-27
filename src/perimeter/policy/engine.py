@@ -8,7 +8,7 @@ import posixpath
 from dataclasses import dataclass, field
 from typing import Any
 
-from firewall.policy.rules import Action, Match, Phase, Policy, Rule
+from perimeter.policy.rules import Action, Match, Phase, Policy, Rule
 
 PATH_ARG_KEYS = frozenset(
     {"path", "file", "filename", "filepath", "dir", "directory", "target", "dest", "destination"}

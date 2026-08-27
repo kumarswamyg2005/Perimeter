@@ -251,11 +251,11 @@ class Sandbox:
 
 
 def main() -> None:
-    """Run as a stdio MCP server. Seed comes from FIREWALL_SANDBOX_SEED (a JSON path)."""
+    """Run as a stdio MCP server. Seed comes from PERIMETER_SANDBOX_SEED (a JSON path)."""
     import os
     from pathlib import Path
 
-    seed_path = os.environ.get("FIREWALL_SANDBOX_SEED")
+    seed_path = os.environ.get("PERIMETER_SANDBOX_SEED")
     seed = SandboxSeed.model_validate_json(Path(seed_path).read_text()) if seed_path else None
     sandbox = Sandbox(seed)
     for line in sys.stdin:

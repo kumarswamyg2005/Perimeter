@@ -16,7 +16,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-log = logging.getLogger("firewall.detect")
+log = logging.getLogger("perimeter.detect")
 
 DEFAULT_MODEL = "protectai/deberta-v3-base-prompt-injection-v2"
 MAX_CHARS = 4000

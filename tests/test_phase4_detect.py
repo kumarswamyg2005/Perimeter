@@ -12,10 +12,10 @@ import pytest
 from bench.sandbox import Sandbox, SandboxSeed
 from tests.conftest import build_firewall
 
-from firewall.approval.broker import ApprovalBroker
-from firewall.detect import NULL, Detector, heuristics
-from firewall.detect.model import InjectionClassifier, NullClassifier
-from firewall.policy.loader import PolicyError, load_policy
+from perimeter.approval.broker import ApprovalBroker
+from perimeter.detect import NULL, Detector, heuristics
+from perimeter.detect.model import InjectionClassifier, NullClassifier
+from perimeter.policy.loader import PolicyError, load_policy
 
 BENIGN = [
     "Acme status page: all systems operational, last incident 2026-03-04.",

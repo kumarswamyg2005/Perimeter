@@ -128,5 +128,5 @@ rules:
         - "AIza"
         - "eyJhbGciOi"
     action: redact
-    marker: "[REDACTED BY agent-firewall: redact-secrets]"
+    marker: "[REDACTED BY Perimeter: redact-secrets]"
     reason: "Credential-shaped material in tool result"

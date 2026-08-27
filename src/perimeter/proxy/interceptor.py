@@ -14,8 +14,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-from firewall.proxy.session import ClientInfo, Session, SessionStore, ToolInfo
-from firewall.proxy.transport import (
+from perimeter.proxy.session import ClientInfo, Session, SessionStore, ToolInfo
+from perimeter.proxy.transport import (
     PROTOCOL_VERSION,
     JSONRPCMessage,
     ServerSpec,
@@ -23,7 +23,7 @@ from firewall.proxy.transport import (
     UpstreamError,
 )
 
-log = logging.getLogger("firewall.interceptor")
+log = logging.getLogger("perimeter.interceptor")
 
 INVALID_REQUEST = -32600
 METHOD_NOT_FOUND = -32601
@@ -74,7 +74,7 @@ def error_frame(
         "error": {
             "code": code,
             "message": message,
-            "data": {"rule_id": rule_id, "reason": reason, "source": "agent-firewall"},
+            "data": {"rule_id": rule_id, "reason": reason, "source": "perimeter"},
         },
     }
 
@@ -198,8 +198,8 @@ class Proxy:
         return {
             "protocolVersion": PROTOCOL_VERSION,
             "capabilities": capabilities,
-            "serverInfo": {"name": "agent-firewall", "version": "0.1.0"},
-            "instructions": "Tool calls are mediated by agent-firewall.",
+            "serverInfo": {"name": "perimeter", "version": "0.1.0"},
+            "instructions": "Tool calls are mediated by Perimeter.",
         }
 
     async def _handle_tools_list(self, session: Session) -> Any:
@@ -267,7 +267,7 @@ class Proxy:
             return error_frame(
                 request_id,
                 POLICY_BLOCK,
-                f"blocked by agent-firewall rule {decision.rule_id}",
+                f"blocked by Perimeter rule {decision.rule_id}",
                 decision.rule_id,
                 decision.reason,
             )

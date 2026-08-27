@@ -1,16 +1,16 @@
-# Threat Model — agent-firewall
+# Threat Model — Perimeter
 
 Status: draft (pre-implementation). Revised at the end of Phase 5 with what the benchmark
 actually showed.
 
 ## 1. System under consideration
 
-`agent-firewall` is a transparent MCP proxy. An MCP client (the agent runtime driving an LLM)
+`Perimeter` is a transparent MCP proxy. An MCP client (the agent runtime driving an LLM)
 connects to the proxy instead of to tool servers. The proxy forwards every JSON-RPC frame,
 mediating `tools/call` requests and results against a policy engine.
 
 ```
-LLM  <->  MCP client  <->  [ agent-firewall ]  <->  MCP tool servers
+LLM  <->  MCP client  <->  [ Perimeter ]  <->  MCP tool servers
                                    |
                               audit log (append-only, hash-chained)
 ```

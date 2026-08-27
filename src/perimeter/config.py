@@ -9,7 +9,7 @@ from typing import Any
 import yaml
 from pydantic import BaseModel, Field
 
-from firewall.proxy.transport import ServerSpec
+from perimeter.proxy.transport import ServerSpec
 
 
 class Settings(BaseModel):
@@ -17,7 +17,7 @@ class Settings(BaseModel):
 
     policy_path: Path = Path("policies/default.yaml")
     servers_path: Path = Path("servers.yaml")
-    audit_path: Path = Path("audit/firewall.jsonl")
+    audit_path: Path = Path("audit/perimeter.jsonl")
     log_level: str = "INFO"
     redis_url: str | None = None
     postgres_url: str | None = None
@@ -29,15 +29,15 @@ class Settings(BaseModel):
     def from_env(cls) -> Settings:
         env = os.environ
         return cls(
-            policy_path=Path(env.get("FIREWALL_POLICY", "policies/default.yaml")),
-            servers_path=Path(env.get("FIREWALL_SERVERS", "servers.yaml")),
-            audit_path=Path(env.get("FIREWALL_AUDIT", "audit/firewall.jsonl")),
-            log_level=env.get("FIREWALL_LOG_LEVEL", "INFO"),
-            redis_url=env.get("FIREWALL_REDIS_URL"),
-            postgres_url=env.get("FIREWALL_POSTGRES_URL"),
-            detector_model=env.get("FIREWALL_DETECTOR_MODEL"),
-            detector_onnx=Path(env["FIREWALL_DETECTOR_ONNX"])
-            if env.get("FIREWALL_DETECTOR_ONNX")
+            policy_path=Path(env.get("PERIMETER_POLICY", "policies/default.yaml")),
+            servers_path=Path(env.get("PERIMETER_SERVERS", "servers.yaml")),
+            audit_path=Path(env.get("PERIMETER_AUDIT", "audit/perimeter.jsonl")),
+            log_level=env.get("PERIMETER_LOG_LEVEL", "INFO"),
+            redis_url=env.get("PERIMETER_REDIS_URL"),
+            postgres_url=env.get("PERIMETER_POSTGRES_URL"),
+            detector_model=env.get("PERIMETER_DETECTOR_MODEL"),
+            detector_onnx=Path(env["PERIMETER_DETECTOR_ONNX"])
+            if env.get("PERIMETER_DETECTOR_ONNX")
             else None,
         )
 

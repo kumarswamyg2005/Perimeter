@@ -6,26 +6,26 @@ import logging
 from pathlib import Path
 from typing import Any
 
-from firewall.approval.broker import ApprovalBroker
-from firewall.audit.log import AuditSink, JsonlAuditLog, open_audit
-from firewall.config import Settings
-from firewall.detect import NULL, Detector
-from firewall.detect.model import InjectionClassifier
-from firewall.policy.engine import CallContext, PolicyEngine
-from firewall.policy.loader import PolicyLoader
-from firewall.proxy.interceptor import Decision, PendingCall, Proxy
-from firewall.proxy.session import (
+from perimeter.approval.broker import ApprovalBroker
+from perimeter.audit.log import AuditSink, JsonlAuditLog, open_audit
+from perimeter.config import Settings
+from perimeter.detect import NULL, Detector
+from perimeter.detect.model import InjectionClassifier
+from perimeter.policy.engine import CallContext, PolicyEngine
+from perimeter.policy.loader import PolicyLoader
+from perimeter.proxy.interceptor import Decision, PendingCall, Proxy
+from perimeter.proxy.session import (
     InMemorySessionStore,
     RedisSessionStore,
     Session,
     SessionStore,
     ToolInfo,
 )
-from firewall.proxy.transport import ServerSpec
-from firewall.taint import tracker
-from firewall.taint.classifier import classify, hash_description
+from perimeter.proxy.transport import ServerSpec
+from perimeter.taint import tracker
+from perimeter.taint.classifier import classify, hash_description
 
-log = logging.getLogger("firewall.decision")
+log = logging.getLogger("perimeter.decision")
 
 
 class Firewall(Proxy):
@@ -42,7 +42,7 @@ class Firewall(Proxy):
     ) -> None:
         super().__init__(specs, sessions)
         self.policy_loader = policy
-        self.audit = audit or JsonlAuditLog(Path("audit/firewall.jsonl"))
+        self.audit = audit or JsonlAuditLog(Path("audit/perimeter.jsonl"))
         self.detector = detector or NULL
         ttl = policy.policy.approval.ttl_seconds if policy else 300
         self.broker = broker or ApprovalBroker(ttl_seconds=ttl)

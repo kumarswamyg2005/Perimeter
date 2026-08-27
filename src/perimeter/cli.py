@@ -7,15 +7,15 @@ import asyncio
 import logging
 import sys
 
-from firewall.config import Settings, load_servers
-from firewall.logconf import configure_logging
+from perimeter.config import Settings, load_servers
+from perimeter.logconf import configure_logging
 
-log = logging.getLogger("firewall.cli")
+log = logging.getLogger("perimeter.cli")
 
 
 def build_proxy(settings: Settings) -> object:
     """Assemble a fully wired proxy: policy, taint, detection, approval, audit."""
-    from firewall.firewall import Firewall
+    from perimeter.firewall import Firewall
 
     return Firewall.from_settings(settings)
 
@@ -42,8 +42,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
-    from firewall.firewall import Firewall
-    from firewall.proxy.transport import create_http_app, serve_stdio
+    from perimeter.firewall import Firewall
+    from perimeter.proxy.transport import create_http_app, serve_stdio
 
     proxy = Firewall.from_settings(settings, specs)
 

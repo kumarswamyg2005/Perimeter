@@ -23,9 +23,9 @@ from fastapi import FastAPI, Request, Response
 from pydantic import BaseModel, Field
 
 if TYPE_CHECKING:
-    from firewall.proxy.interceptor import Proxy
+    from perimeter.proxy.interceptor import Proxy
 
-log = logging.getLogger("firewall.transport")
+log = logging.getLogger("perimeter.transport")
 
 JSONRPCMessage = dict[str, Any]
 """A raw JSON-RPC 2.0 frame. Deliberately untyped: unknown methods must pass through
@@ -213,7 +213,7 @@ class UpstreamClient:
             {
                 "protocolVersion": PROTOCOL_VERSION,
                 "capabilities": {},
-                "clientInfo": {"name": "agent-firewall", "version": "0.1.0"},
+                "clientInfo": {"name": "perimeter", "version": "0.1.0"},
             },
         )
         self.capabilities = result.get("capabilities", {})
@@ -307,9 +307,9 @@ def create_http_app(proxy: Proxy) -> FastAPI:
     Session id rides the `Mcp-Session-Id` header so a client reconnects to the same
     taint state. `GET /mcp` is not implemented: the proxy never initiates frames.
     """
-    from firewall.approval.api import register_approval_routes
+    from perimeter.approval.api import register_approval_routes
 
-    app = FastAPI(title="agent-firewall", version="0.1.0")
+    app = FastAPI(title="perimeter", version="0.1.0")
 
     @app.get("/healthz")
     async def healthz() -> dict[str, str]:

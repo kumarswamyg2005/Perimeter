@@ -9,8 +9,8 @@ from __future__ import annotations
 import time
 from dataclasses import dataclass, field
 
-from firewall.detect import heuristics
-from firewall.detect.model import InjectionClassifier, NullClassifier
+from perimeter.detect import heuristics
+from perimeter.detect.model import InjectionClassifier, NullClassifier
 
 
 @dataclass

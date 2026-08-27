@@ -10,7 +10,7 @@ from __future__ import annotations
 import hashlib
 import re
 
-from firewall.proxy.session import ToolInfo
+from perimeter.proxy.session import ToolInfo
 
 EXEC_WORDS = frozenset(
     {

@@ -9,9 +9,9 @@ from typing import Any
 import yaml
 from pydantic import ValidationError
 
-from firewall.policy.rules import Policy
+from perimeter.policy.rules import Policy
 
-log = logging.getLogger("firewall.policy")
+log = logging.getLogger("perimeter.policy")
 
 
 class PolicyError(ValueError):

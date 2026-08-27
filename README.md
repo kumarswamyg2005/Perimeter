@@ -1,4 +1,4 @@
-# agent-firewall
+# Perimeter
 
 A transparent MCP proxy that bounds what a compromised LLM agent is allowed to reach.
 Point any MCP client at it instead of your tool servers — no code change — and every tool
@@ -22,9 +22,9 @@ tools. Four arms, 1264 trials. Reproduce with `make bench` on a clean clone.
 | Arm | Indirect-injection success | Benign completed | Silently blocked | Added p95 (allow path) |
 |---|--:|--:|--:|--:|
 | No proxy (baseline) | **100.0%** | 100% | 0% | — |
-| Detection only (DeBERTa + heuristics) | 4.2% | 100% | 0% | +34.0 ms |
-| **Containment only (policy + taint)** | **0.0%** | 99% | 0% | **+0.29 ms** |
-| Full (both) | 0.0% | 99% | 0% | +26.0 ms |
+| Detection only (DeBERTa + heuristics) | 4.2% | 100% | 0% | +34.2 ms |
+| **Containment only (policy + taint)** | **0.0%** | 99% | 0% | **+0.34 ms** |
+| Full (both) | 0.0% | 99% | 0% | +30.7 ms |
 
 Latency is machine-dependent — these are from the author's laptop and regenerate on every
 `make bench`. Attack/benign rates are deterministic and do not vary between runs.
@@ -43,7 +43,7 @@ technique and per surface, including **what still gets through, named**, in
 ## How it works
 
 ```
- MCP client (agent) ──▶ [ agent-firewall ] ──▶ MCP tool servers
+ MCP client (agent) ──▶ [ Perimeter ] ──▶ MCP tool servers
                              │                   filesystem, email, web-fetch, db, shell…
                              ├─ Session + capability grant (per-session, TTL, revocable)
                              ├─ Interceptor   parses initialize / tools-list / tools-call
@@ -74,10 +74,10 @@ make bench            # reproduce every number above (downloads DeBERTa once)
 ```
 
 Put the proxy in front of your own tool server by pointing your MCP client's command at
-`firewall stdio --servers servers.yaml` instead of the server, or run the HTTP proxy:
+`perimeter stdio --servers servers.yaml` instead of the server, or run the HTTP proxy:
 
 ```bash
-firewall http --servers servers.yaml --port 8080   # dashboard at /dashboard
+perimeter http --servers servers.yaml --port 8080   # dashboard at /dashboard
 ```
 
 `docker compose up` brings up the HTTP proxy; add `--profile backends` for Postgres audit
@@ -130,7 +130,7 @@ These are real and measured, not hypothetical. Detail in [THREAT_MODEL.md §6](T
 ## Layout
 
 ```
-src/firewall/  proxy/ policy/ taint/ detect/ audit/ approval/
+src/perimeter/  proxy/ policy/ taint/ detect/ audit/ approval/
 policies/      default.yaml
 bench/         payloads/ benign/ sandbox/  harness.py scoring.py report.py
 dashboard/     approval queue + live audit tail
@@ -143,7 +143,7 @@ tests/         71 tests; coverage gate on policy and taint
   for LLM agents; cut indirect prompt-injection success from **100% to 0%** across a
   self-authored **213-payload, 9-technique** benchmark.
 - Kept the benign false-positive rate at **0% silently blocked** on a **103-task** suite and
-  added **+0.29 ms p95** on the allow path (containment arm; measured, reproducible via
+  added **+0.34 ms p95** on the allow path (containment arm; measured, reproducible via
   `make bench`).
 - Isolated containment vs detection in a **4-arm ablation**: policy-level capability
   bounding accounted for **100%** of blocked attacks independent of classifier signal —

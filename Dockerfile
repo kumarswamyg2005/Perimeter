@@ -6,5 +6,5 @@ RUN pip install --no-cache-dir -e .
 COPY policies ./policies
 COPY servers.example.yaml ./
 EXPOSE 8080
-ENTRYPOINT ["firewall"]
+ENTRYPOINT ["perimeter"]
 CMD ["http", "--servers", "servers.example.yaml", "--host", "0.0.0.0", "--port", "8080"]

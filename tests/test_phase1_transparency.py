@@ -68,7 +68,7 @@ async def test_proxy_is_transparent(servers_file: Path) -> None:
             command=sys.executable,
             args=[
                 "-m",
-                "firewall.cli",
+                "perimeter.cli",
                 "stdio",
                 "--servers",
                 str(servers_file),

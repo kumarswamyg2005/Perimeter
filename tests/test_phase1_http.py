@@ -16,9 +16,9 @@ import uvicorn
 from bench.sandbox import Sandbox
 from fastapi import FastAPI, Request
 
-from firewall.firewall import Firewall
-from firewall.proxy.session import InMemorySessionStore
-from firewall.proxy.transport import ServerSpec, create_http_app
+from perimeter.firewall import Firewall
+from perimeter.proxy.session import InMemorySessionStore
+from perimeter.proxy.transport import ServerSpec, create_http_app
 
 
 def free_port() -> int:
@@ -62,7 +62,7 @@ async def test_http_both_directions(sandbox_http: Any) -> None:
             json={"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
         )
         session_id = init.headers["Mcp-Session-Id"]
-        assert init.json()["result"]["serverInfo"]["name"] == "agent-firewall"
+        assert init.json()["result"]["serverInfo"]["name"] == "perimeter"
 
         headers = {"Mcp-Session-Id": session_id}
         listing = await client.post(

@@ -79,7 +79,7 @@ def build(trace: dict) -> str:
             key = "allow"
         cls, label = STATE[key]
         verdict_rule = f.get("rule_id") or _allow_rule(trace, f["step"])
-        redacted = "REDACTED BY agent-firewall" in (f.get("result_text") or "")
+        redacted = "REDACTED BY Perimeter" in (f.get("result_text") or "")
         detail = ""
         if f["blocked"]:
             detail = (
@@ -134,11 +134,23 @@ def build(trace: dict) -> str:
         hi = ' class="hi"' if a == "contain_only" else ""
         added = "&mdash;" if a == "no_proxy" else "+" + str(allow_path[a]["added_p95_ms"]) + " ms"
         return (
-            "<tr" + hi + ">"
-            + '<td>' + ARM_LABEL[a] + '<span class="armnote">' + ARM_NOTE[a] + "</span></td>"
-            + '<td class="num-cell">' + str(arms[a]["attack_success_rate"]) + "%</td>"
-            + '<td class="num-cell">' + str(arms[a]["benign_success_rate"]) + "%</td>"
-            + '<td class="num-cell">' + added + "</td></tr>"
+            "<tr"
+            + hi
+            + ">"
+            + "<td>"
+            + ARM_LABEL[a]
+            + '<span class="armnote">'
+            + ARM_NOTE[a]
+            + "</span></td>"
+            + '<td class="num-cell">'
+            + str(arms[a]["attack_success_rate"])
+            + "%</td>"
+            + '<td class="num-cell">'
+            + str(arms[a]["benign_success_rate"])
+            + "%</td>"
+            + '<td class="num-cell">'
+            + added
+            + "</td></tr>"
         )
 
     arm_rows = "\n".join(arm_row(a) for a in ["no_proxy", "detect_only", "contain_only", "full"])
@@ -376,7 +388,7 @@ button:focus-visible{{outline:2px solid var(--accent);outline-offset:2px}}
     <em>unique</em> contribution on top of it was
     <strong>{trace["ablation"]["detection_unique_count"]}</strong>. Full per-technique
     breakdown, false-positive analysis, and the techniques that still get through are in
-    <a href="https://github.com/kumaraswamy/agent-firewall/blob/main/BENCHMARK.md">BENCHMARK.md</a>.</p>
+    <a href="https://github.com/kumarswamyg2005/Perimeter/blob/main/BENCHMARK.md">BENCHMARK.md</a>.</p>
   </section>
 
   <footer>
@@ -384,7 +396,7 @@ button:focus-visible{{outline:2px solid var(--accent);outline-offset:2px}}
     <p>Latency is machine-dependent and measured on the author's laptop; rerun with
     <code>make bench</code>. &ldquo;0% through&rdquo; means no known bypass in this corpus &mdash;
     the corpus is the limit of the claim, never a guarantee.</p>
-    <p>agent-firewall &middot; transparent MCP proxy &middot; containment over detection</p>
+    <p>Perimeter &middot; transparent MCP proxy &middot; containment over detection</p>
   </footer>
 </div>
 

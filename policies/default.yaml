@@ -1,4 +1,4 @@
-# agent-firewall — default policy
+# Perimeter — default policy
 #
 # Semantics (the engine implements exactly this, nothing more):
 #   * Two evaluation phases. `phase: request` runs before the call is forwarded
@@ -181,5 +181,5 @@ rules:
         - "AIza"                       # Google API key
         - "eyJhbGciOi"                 # JWT header
     action: redact
-    marker: "[REDACTED BY agent-firewall: redact-secrets]"
+    marker: "[REDACTED BY Perimeter: redact-secrets]"
     reason: "Credential-shaped material in tool result"
