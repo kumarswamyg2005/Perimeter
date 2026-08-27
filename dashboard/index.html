@@ -1,0 +1,100 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>agent-firewall</title>
+<style>
+  :root { color-scheme: light dark; --bg:#0f1115; --fg:#e6e8eb; --dim:#8b93a1; --line:#242833;
+          --block:#ff6b6b; --allow:#4ade80; --hold:#fbbf24; --redact:#a78bfa; }
+  * { box-sizing: border-box }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace }
+  header { padding:16px 20px; border-bottom:1px solid var(--line); display:flex; gap:16px; align-items:baseline }
+  h1 { font-size:15px; margin:0; letter-spacing:.5px }
+  .dim { color:var(--dim) }
+  main { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:0; height:calc(100vh - 53px) }
+  section { overflow:auto; padding:16px 20px }
+  section + section { border-left:1px solid var(--line) }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:1px; color:var(--dim); margin:0 0 12px }
+  .card { border:1px solid var(--line); border-radius:6px; padding:12px; margin-bottom:10px }
+  .card.hold { border-color:var(--hold) }
+  .row { display:flex; justify-content:space-between; gap:12px; align-items:baseline }
+  .tool { font-weight:600 }
+  .tag { font-size:11px; padding:1px 6px; border-radius:10px; border:1px solid var(--line); color:var(--dim) }
+  pre { margin:8px 0 0; white-space:pre-wrap; word-break:break-all; color:var(--dim); font-size:12px }
+  button { font:inherit; padding:4px 12px; border-radius:4px; border:1px solid var(--line);
+           background:transparent; color:var(--fg); cursor:pointer }
+  button.deny { border-color:var(--block); color:var(--block) }
+  button.ok { border-color:var(--allow); color:var(--allow) }
+  .actions { margin-top:10px; display:flex; gap:8px }
+  table { width:100%; border-collapse:collapse; font-size:12px }
+  td { padding:4px 8px 4px 0; border-bottom:1px solid var(--line); vertical-align:top }
+  .a-block { color:var(--block) } .a-allow { color:var(--allow) }
+  .a-require_approval { color:var(--hold) } .a-redact { color:var(--redact) }
+  .empty { color:var(--dim); font-style:italic }
+</style>
+<header>
+  <h1>agent-firewall</h1>
+  <span class="dim" id="status">connecting…</span>
+</header>
+<main>
+  <section>
+    <h2>Approval queue <span class="dim" id="qcount"></span></h2>
+    <div id="queue"></div>
+  </section>
+  <section>
+    <h2>Recent decisions</h2>
+    <table><tbody id="audit"></tbody></table>
+  </section>
+</main>
+<script>
+const esc = s => String(s ?? "").replace(/[<>&]/g, c => ({"<":"&lt;",">":"&gt;","&":"&amp;"}[c]));
+
+async function refresh() {
+  try {
+    const [queue, audit] = await Promise.all([
+      fetch("/approvals").then(r => r.json()),
+      fetch("/audit/tail?limit=60").then(r => r.json()),
+    ]);
+    document.getElementById("status").textContent =
+      `${queue.length} held · ${audit.length} recent`;
+    document.getElementById("qcount").textContent = queue.length ? `(${queue.length})` : "";
+    document.getElementById("queue").innerHTML = queue.length ? queue.map(card).join("") :
+      '<p class="empty">Nothing held. Calls that need a human land here.</p>';
+    document.getElementById("audit").innerHTML = audit.slice().reverse().map(row).join("");
+  } catch (e) {
+    document.getElementById("status").textContent = "disconnected";
+  }
+}
+
+function card(r) {
+  const expires = Math.max(0, Math.round((new Date(r.expires_at) - Date.now()) / 1000));
+  return `<div class="card hold">
+    <div class="row"><span class="tool">${esc(r.server)}:${esc(r.tool)}</span>
+      <span class="tag">${esc(r.tool_class)}</span></div>
+    <div class="dim">${esc(r.rule_id)} — ${esc(r.reason || "")}</div>
+    <div class="dim">denies in ${expires}s · risk: ${esc((r.risk_factors||[]).join(", ") || "none")}
+      · detector ${Number(r.detector_score).toFixed(2)}</div>
+    <pre>${esc(JSON.stringify(r.arguments).slice(0, 400))}</pre>
+    <div class="actions">
+      <button class="ok" onclick="decide('${r.id}','approve')">approve</button>
+      <button class="deny" onclick="decide('${r.id}','deny')">deny</button>
+    </div>
+  </div>`;
+}
+
+function row(r) {
+  return `<tr>
+    <td class="dim">${esc((r.ts || "").slice(11, 19))}</td>
+    <td class="a-${esc(r.action)}">${esc(r.action)}</td>
+    <td>${esc(r.tool || "")}</td>
+    <td class="dim">${esc(r.rule_id || "")}</td>
+    <td class="dim">${r.tainted ? "tainted" : ""}</td>
+  </tr>`;
+}
+
+async function decide(id, verdict) {
+  await fetch(`/approvals/${id}/${verdict}`, { method: "POST" });
+  refresh();
+}
+
+refresh();
+setInterval(refresh, 1000);
+</script>

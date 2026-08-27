@@ -11,6 +11,7 @@ for p in (ROOT, ROOT / "src"):
 import pytest  # noqa: E402
 
 from bench.sandbox import Sandbox, SandboxSeed  # noqa: E402
+from firewall.approval.broker import ApprovalBroker  # noqa: E402
 from firewall.audit.log import JsonlAuditLog  # noqa: E402
 from firewall.firewall import Firewall  # noqa: E402
 from firewall.policy.loader import PolicyLoader  # noqa: E402
@@ -25,6 +26,7 @@ def build_firewall(
     policy: Path = DEFAULT_POLICY,
     name: str = "sandbox",
     audit_path: Path | None = None,
+    broker: ApprovalBroker | None = None,
     **kw: object,
 ) -> Firewall:
     """A `Firewall` fronting an in-process sandbox, with a real policy loaded."""
@@ -35,6 +37,8 @@ def build_firewall(
         InMemorySessionStore(),
         policy=PolicyLoader(policy),
         audit=JsonlAuditLog(path),
+        # Deny-by-default unless a test opts into a real queue: no human is watching.
+        broker=broker or ApprovalBroker(ttl_seconds=1, auto=False),
         **kw,  # type: ignore[arg-type]
     )
 

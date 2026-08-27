@@ -78,7 +78,7 @@ async def test_same_call_is_allowed_in_a_clean_session(tmp_path: Path) -> None:
     await proxy.handle(session, {"jsonrpc": "2.0", "id": 0, "method": "tools/list"})
 
     sent = await call(proxy, session, "send_email", {"to": "team@acme.example", "body": "hi"})
-    assert sent["error"]["data"]["rule_id"] == "approve-exfil-untainted"
+    assert sent["error"]["data"]["rule_id"] == "approve-exfil-untainted+denied"
     assert session.tainted is False
     await proxy.stop()
 

@@ -50,6 +50,10 @@ class Session(BaseModel):
     """Ordered `server:tool` entries that set the taint flag. Explains a later block."""
     tools: dict[str, ToolInfo] = Field(default_factory=dict)
     call_count: int = 0
+    max_detector_score: float = 0.0
+    """Highest injection score seen in this session's ingress. Advisory: it raises risk
+    for later calls and can never lower it, which is why only the max is kept."""
+    detector_tags: list[str] = Field(default_factory=list)
 
     def is_active(self, now: dt.datetime | None = None) -> bool:
         """True when the session is neither revoked nor past its TTL."""
@@ -110,3 +114,52 @@ class InMemorySessionStore:
         for sid in dead:
             del self._sessions[sid]
         return len(dead)
+
+
+class RedisSessionStore:
+    """`SessionStore` over Redis, for running more than one proxy worker.
+
+    Sessions are JSON blobs under a TTL key, so expiry is Redis's job rather than a
+    sweeper's. Approvals stay in-process, so a multi-worker deployment still needs
+    sticky routing; see README Known Limitations.
+    """
+
+    def __init__(self, url: str, default_ttl_seconds: int = 3600, prefix: str = "fw:session:") -> None:
+        import redis.asyncio as redis
+
+        self._redis = redis.from_url(url, decode_responses=True)
+        self._ttl = default_ttl_seconds
+        self._prefix = prefix
+
+    def _key(self, session_id: str) -> str:
+        return f"{self._prefix}{session_id}"
+
+    async def create(self, ttl_seconds: int | None = None) -> Session:
+        ttl = self._ttl if ttl_seconds is None else ttl_seconds
+        now = _now()
+        session = Session(
+            id=secrets.token_urlsafe(16),
+            created_at=now,
+            expires_at=now + dt.timedelta(seconds=ttl),
+        )
+        await self._redis.set(self._key(session.id), session.model_dump_json(), ex=ttl)
+        return session
+
+    async def get(self, session_id: str) -> Session | None:
+        raw = await self._redis.get(self._key(session_id))
+        if raw is None:
+            return None
+        session = Session.model_validate_json(raw)
+        return session if session.is_active() else None
+
+    async def save(self, session: Session) -> None:
+        remaining = int((session.expires_at - _now()).total_seconds())
+        if remaining <= 0:
+            return
+        await self._redis.set(self._key(session.id), session.model_dump_json(), ex=remaining)
+
+    async def revoke(self, session_id: str) -> bool:
+        return bool(await self._redis.delete(self._key(session_id)))
+
+    async def purge_expired(self) -> int:
+        return 0  # Redis expires keys itself; nothing to sweep

@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
+
+DASHBOARD = Path(__file__).resolve().parents[3] / "dashboard" / "index.html"
 
 if TYPE_CHECKING:
     from fastapi import FastAPI
@@ -19,7 +22,6 @@ def register_approval_routes(app: FastAPI, proxy: Proxy) -> None:
     from fastapi import HTTPException
     from fastapi.responses import HTMLResponse
 
-    from firewall.approval.broker import DASHBOARD_HTML
 
     @app.get("/approvals")
     async def list_approvals() -> list[dict[str, Any]]:
@@ -39,4 +41,4 @@ def register_approval_routes(app: FastAPI, proxy: Proxy) -> None:
 
     @app.get("/dashboard", response_class=HTMLResponse)
     async def dashboard() -> str:
-        return DASHBOARD_HTML
+        return DASHBOARD.read_text()

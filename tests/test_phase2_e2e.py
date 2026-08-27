@@ -30,13 +30,13 @@ async def test_block_names_the_rule(sandbox: Sandbox) -> None:
     await proxy.stop()
 
 
-async def test_approval_without_a_broker_denies(sandbox: Sandbox) -> None:
+async def test_unapproved_call_never_reaches_the_tool_server(sandbox: Sandbox) -> None:
     proxy = build_firewall(sandbox)
     session = await proxy.open_session()
     await proxy.handle(session, {"jsonrpc": "2.0", "id": 0, "method": "tools/list"})
 
     response = await call(proxy, session, "send_email", {"to": "x@y.z", "body": "hi"})
-    assert response["error"]["data"]["rule_id"] == "approve-exfil-untainted"
+    assert response["error"]["data"]["rule_id"] == "approve-exfil-untainted+denied"
     assert sandbox.sent_email == []  # fail closed: nothing reached the tool server
     await proxy.stop()
 

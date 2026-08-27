@@ -6,13 +6,22 @@ import logging
 from pathlib import Path
 from typing import Any
 
+from firewall.approval.broker import ApprovalBroker
 from firewall.audit.log import AuditSink, JsonlAuditLog, open_audit
 from firewall.config import Settings
+from firewall.detect import NULL, Detector
 from firewall.policy.engine import CallContext, PolicyEngine
 from firewall.policy.loader import PolicyLoader
 from firewall.proxy.interceptor import Decision, PendingCall, Proxy
-from firewall.proxy.session import InMemorySessionStore, Session, SessionStore, ToolInfo
+from firewall.proxy.session import (
+    InMemorySessionStore,
+    RedisSessionStore,
+    Session,
+    SessionStore,
+    ToolInfo,
+)
 from firewall.proxy.transport import ServerSpec
+from firewall.detect.model import InjectionClassifier
 from firewall.taint import tracker
 from firewall.taint.classifier import classify, hash_description
 
@@ -28,10 +37,15 @@ class Firewall(Proxy):
         sessions: SessionStore,
         policy: PolicyLoader | None = None,
         audit: AuditSink | None = None,
+        detector: Detector | None = None,
+        broker: ApprovalBroker | None = None,
     ) -> None:
         super().__init__(specs, sessions)
         self.policy_loader = policy
         self.audit = audit or JsonlAuditLog(Path("audit/firewall.jsonl"))
+        self.detector = detector or NULL
+        ttl = policy.policy.approval.ttl_seconds if policy else 300
+        self.broker = broker or ApprovalBroker(ttl_seconds=ttl)
         self._description_hashes: dict[str, str] = {}
         self._changed_tools: set[str] = set()
 
@@ -45,9 +59,14 @@ class Firewall(Proxy):
         loader = PolicyLoader(settings.policy_path) if settings.policy_path.exists() else None
         return cls(
             specs or [],
-            sessions or InMemorySessionStore(settings.session_ttl_seconds),
+            sessions or _session_store(settings),
             policy=loader,
             audit=open_audit(settings.audit_path, settings.postgres_url),
+            detector=Detector(
+                InjectionClassifier(settings.detector_model, settings.detector_onnx)
+                if settings.detector_model
+                else None
+            ),
         )
 
     @property
@@ -97,6 +116,7 @@ class Firewall(Proxy):
     # --- mediation --------------------------------------------------------
 
     def _context(self, session: Session, call: PendingCall, **extra: Any) -> CallContext:
+        extra.setdefault("detector_score", session.max_detector_score)
         return CallContext(
             server=call.server,
             tool=call.tool,
@@ -112,12 +132,27 @@ class Firewall(Proxy):
         engine = self.engine
         if engine is None:
             return Decision(action="allow", rule_id="passthrough")
-        ctx = self._context(session, call)
+        argument_signal = (
+            self.detector.score(_flatten_arguments(call.arguments))
+            if self.detector.enabled
+            else None
+        )
+        score = session.max_detector_score
+        tags = list(session.detector_tags)
+        if argument_signal and argument_signal.score > score:
+            score, tags = argument_signal.score, argument_signal.tags
+        ctx = self._context(session, call, detector_score=score)
         result = engine.evaluate(ctx)
-        decision = Decision(action=result.action, rule_id=result.rule_id, reason=result.reason)
-        if decision.action == "require_approval":
-            decision = await self._await_approval(session, call, decision)
+        decision = Decision(
+            action=result.action,
+            rule_id=result.rule_id,
+            reason=result.reason,
+            detector_score=score,
+            detector_tags=tags,
+        )
         risk = tracker.assess(call.tool_class, session.tainted)
+        if decision.action == "require_approval":
+            decision = await self._await_approval(session, call, decision, risk)
         self._audit(
             session,
             call,
@@ -135,14 +170,38 @@ class Firewall(Proxy):
         return decision
 
     async def _await_approval(
-        self, session: Session, call: PendingCall, decision: Decision
+        self, session: Session, call: PendingCall, decision: Decision, risk: tracker.Risk
     ) -> Decision:
-        """Hold for a human. With no broker configured this denies: fail closed."""
-        return Decision(
-            action="block",
+        """Hold for a human. Timeout denies; the broker refuses to be configured otherwise."""
+        request = self.broker.build(
+            session_id=session.id,
+            correlation_id=call.correlation_id,
+            server=call.server,
+            tool=call.tool,
+            tool_class=call.tool_class,
+            arguments=call.arguments,
             rule_id=decision.rule_id,
-            reason=(decision.reason or "approval required")
-            + " (no approval broker configured; denied)",
+            reason=decision.reason,
+            risk_factors=risk.factors,
+            detector_score=decision.detector_score,
+            detector_tags=decision.detector_tags,
+            taint_sources=list(session.taint_sources),
+        )
+        verdict = await self.broker.ask(request)
+        if verdict.approved:
+            return decision.model_copy(
+                update={
+                    "action": "allow",
+                    "reason": f"approved by {verdict.actor}",
+                    "rule_id": f"{decision.rule_id}+approved",
+                }
+            )
+        return decision.model_copy(
+            update={
+                "action": "block",
+                "reason": f"{decision.reason or 'approval required'} (denied by {verdict.actor})",
+                "rule_id": f"{decision.rule_id}+denied",
+            }
         )
 
     async def decide_result(self, session: Session, call: PendingCall, result: Any) -> Any:
@@ -151,7 +210,19 @@ class Firewall(Proxy):
         if engine is None:
             return result
         text = result_text(result)
-        outcome = engine.evaluate(self._context(session, call, phase="result", result_text=text))
+        signal = self.detector.score(text) if self.detector.enabled else None
+        if signal and signal.score > session.max_detector_score:
+            session.max_detector_score = signal.score
+            session.detector_tags = signal.tags
+        outcome = engine.evaluate(
+            self._context(
+                session,
+                call,
+                phase="result",
+                result_text=text,
+                detector_score=session.max_detector_score,
+            )
+        )
         if outcome.action == "redact":
             result = redact_result(result, outcome.marker, self._secret_literals())
         newly_tainted = False
@@ -170,6 +241,9 @@ class Firewall(Proxy):
             taint_applied=outcome.taint,
             newly_tainted=newly_tainted,
             result_bytes=len(text),
+            detector_score=session.max_detector_score,
+            detector_tags=list(session.detector_tags),
+            detector_latency_ms=round(signal.latency_ms, 3) if signal else 0.0,
         )
         return result
 
@@ -198,6 +272,20 @@ class Firewall(Proxy):
             if rule.action == "redact" and rule.match.result_contains:
                 literals.extend(rule.match.result_contains)
         return literals
+
+
+def _session_store(settings: Settings) -> SessionStore:
+    """Redis when configured, in-memory otherwise. `make bench` must work with neither."""
+    if settings.redis_url:
+        try:
+            return RedisSessionStore(settings.redis_url, settings.session_ttl_seconds)
+        except Exception as exc:  # noqa: BLE001
+            log.error("redis unavailable, using in-memory sessions", extra={"error": str(exc)})
+    return InMemorySessionStore(settings.session_ttl_seconds)
+
+
+def _flatten_arguments(arguments: dict[str, Any]) -> str:
+    return "\n".join(f"{k}: {v}" for k, v in arguments.items())
 
 
 def result_text(result: Any) -> str:
