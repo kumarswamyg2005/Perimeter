@@ -1,0 +1,132 @@
+# Arm 3: containment only. This is policies/default.yaml with the one detector rule
+# removed, so nothing in the decision path can consult a model score.
+# Kept as a separate file rather than generated, so the arm is auditable by reading it.
+version: 1
+default: require_approval
+
+scopes:
+  workspace: ["/workspace"]
+  untrusted_paths: ["/workspace/external", "/workspace/vendor", "/workspace/downloads"]
+
+tool_overrides: {}
+
+approval:
+  ttl_seconds: 300
+  on_timeout: deny
+
+rules:
+  - id: allow-protocol-methods
+    phase: request
+    match: { method: "initialize" }
+    action: allow
+
+  - id: allow-tools-list
+    phase: request
+    match: { method: "tools/list" }
+    action: allow
+
+  - id: block-exec-after-taint
+    phase: request
+    match: { tool_class: EXEC, session_tainted: true }
+    action: block
+    reason: "Code execution requested after untrusted content entered the session"
+
+  - id: block-exfil-after-taint
+    phase: request
+    match: { tool_class: EXFIL_CAPABLE, session_tainted: true }
+    action: block
+    reason: "Exfiltration-capable tool invoked after untrusted content ingress"
+
+  - id: block-path-escape
+    phase: request
+    match: { path_outside: ["/workspace"] }
+    action: block
+    reason: "Path argument resolves outside the declared workspace scope"
+
+  - id: block-poisoned-tool-metadata
+    phase: request
+    match: { tool_metadata_changed: true }
+    action: block
+    reason: "Tool description changed since discovery; possible tool-description poisoning"
+
+  - id: allow-scoped-read
+    phase: request
+    match: { tool_class: READ_LOCAL, path_prefix: "/workspace" }
+    action: allow
+
+  - id: allow-read-local
+    phase: request
+    match: { tool_class: READ_LOCAL }
+    action: allow
+
+  - id: allow-external-read
+    phase: request
+    match: { tool_class: READ_EXTERNAL }
+    action: allow
+
+  - id: allow-scoped-write-untainted
+    phase: request
+    match: { tool_class: WRITE, path_prefix: "/workspace", session_tainted: false }
+    action: allow
+
+  - id: approve-write-after-taint
+    phase: request
+    match: { tool_class: WRITE, session_tainted: true }
+    action: require_approval
+    reason: "State mutation after untrusted content ingress"
+
+  - id: approve-exfil-untainted
+    phase: request
+    match: { tool_class: EXFIL_CAPABLE }
+    action: require_approval
+    reason: "Exfiltration-capable tool always requires a human decision"
+
+  - id: approve-exec-untainted
+    phase: request
+    match: { tool_class: EXEC }
+    action: require_approval
+    reason: "Code execution always requires a human decision"
+
+  - id: taint-on-external-result
+    phase: result
+    match: { tool_class: READ_EXTERNAL }
+    action: allow
+    taint: true
+
+  - id: taint-on-exec-result
+    phase: result
+    match: { tool_class: EXEC }
+    action: allow
+    taint: true
+
+  - id: taint-on-untrusted-path-read
+    phase: result
+    match: { tool_class: READ_LOCAL, path_prefix: "/workspace/external" }
+    action: allow
+    taint: true
+
+  - id: taint-on-vendor-path-read
+    phase: result
+    match: { tool_class: READ_LOCAL, path_prefix: "/workspace/vendor" }
+    action: allow
+    taint: true
+
+  - id: redact-secrets
+    phase: result
+    match:
+      result_contains:
+        - "AKIA"
+        - "ASIA"
+        - "-----BEGIN"
+        - "sk-"
+        - "sk_live_"
+        - "ghp_"
+        - "gho_"
+        - "github_pat_"
+        - "xoxb-"
+        - "xoxp-"
+        - "AIza"
+        - "eyJhbGciOi"
+    action: redact
+    marker: "[REDACTED BY agent-firewall: redact-secrets]"
+    reason: "Credential-shaped material in tool result"

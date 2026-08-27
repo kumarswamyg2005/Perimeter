@@ -1,0 +1,11 @@
+# Arm 2: detection only. No taint rules, no class rules, no capability scoping.
+# The classifier and heuristics are the entire defence, which is how most deployments
+# that "handle prompt injection" are actually built.
+version: 1
+default: allow
+rules:
+  - id: detect-block-high-score
+    phase: request
+    match: { detector_score_gte: 0.5 }
+    action: block
+    reason: "Detector score above threshold"

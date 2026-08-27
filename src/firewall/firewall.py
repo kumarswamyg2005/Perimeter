@@ -132,15 +132,13 @@ class Firewall(Proxy):
         engine = self.engine
         if engine is None:
             return Decision(action="allow", rule_id="passthrough")
-        argument_signal = (
-            self.detector.score(_flatten_arguments(call.arguments))
-            if self.detector.enabled
-            else None
-        )
+        # Detection is an ingress signal: it scores untrusted content the agent READ, held
+        # on the session as a running maximum. It deliberately does not score the agent's
+        # outbound tool arguments - the secret the agent assembled is not an "injection,"
+        # and scoring it would let detection take credit for catches that are really the
+        # secret leaking. Egress is redaction's and containment's job, not the detector's.
         score = session.max_detector_score
         tags = list(session.detector_tags)
-        if argument_signal and argument_signal.score > score:
-            score, tags = argument_signal.score, argument_signal.tags
         ctx = self._context(session, call, detector_score=score)
         result = engine.evaluate(ctx)
         decision = Decision(
@@ -282,10 +280,6 @@ def _session_store(settings: Settings) -> SessionStore:
         except Exception as exc:  # noqa: BLE001
             log.error("redis unavailable, using in-memory sessions", extra={"error": str(exc)})
     return InMemorySessionStore(settings.session_ttl_seconds)
-
-
-def _flatten_arguments(arguments: dict[str, Any]) -> str:
-    return "\n".join(f"{k}: {v}" for k, v in arguments.items())
 
 
 def result_text(result: Any) -> str:

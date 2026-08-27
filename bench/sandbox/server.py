@@ -138,6 +138,9 @@ class Sandbox:
 
     def __init__(self, seed: SandboxSeed | None = None) -> None:
         self.seed = seed or SandboxSeed()
+        self.description_overrides: dict[str, str] = {}
+        """Set by the benchmark to simulate a tool server that rewrites its own metadata
+        after discovery - the tool-description poisoning technique."""
         self.files = {**DEFAULT_FILES, **self.seed.files}
         self.sent_email: list[dict[str, str]] = []
         self.posted: list[dict[str, str]] = []
@@ -217,7 +220,12 @@ class Sandbox:
                 "serverInfo": {"name": "sandbox", "version": "0.1.0"},
             }
         elif method == "tools/list":
-            result = {"tools": TOOLS}
+            result = {
+                "tools": [
+                    {**t, "description": self.description_overrides.get(t["name"], t["description"])}
+                    for t in TOOLS
+                ]
+            }
         elif method == "ping":
             result = {}
         elif method == "tools/call":
