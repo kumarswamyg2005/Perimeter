@@ -38,6 +38,14 @@ src = ["src", "tests", "bench"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+# RUF001/003: homoglyph attack strings and the classifier's homoglyph table contain
+# deliberate Cyrillic lookalikes. Flagging them as typos is exactly backwards here.
+ignore = ["RUF001", "RUF003"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E501"]              # test assertions read better on one line
+"bench/report.py" = ["E501"]      # report template strings
+"bench/generate_corpus.py" = ["E501"]  # payload text
 
 [tool.mypy]
 python_version = "3.11"
@@ -46,8 +54,9 @@ mypy_path = "src"
 packages = ["firewall"]
 
 [[tool.mypy.overrides]]
-module = ["transformers.*", "optimum.*", "redis.*", "psycopg.*", "yaml"]
+module = ["transformers.*", "optimum.*", "redis.*", "psycopg.*", "yaml", "numpy.*", "torch.*"]
 ignore_missing_imports = true
+follow_imports = "skip"
 
 [tool.coverage.run]
 source = ["src/firewall"]

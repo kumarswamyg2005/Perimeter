@@ -9,9 +9,9 @@ Corpus: **213 attack payloads** across 5 surfaces and 9 techniques, and **103 be
 | Arm | Attack success | Secret leak | Benign completed | Benign blocked | Held for approval | Added p95 (allow path) |
 |---|--:|--:|--:|--:|--:|--:|
 | 1. No proxy (baseline) | 100.0% | 66.7% | 100.0% | 0.0% | 0.0% | +0.0 ms |
-| 2. Detection only | 4.2% | 0.0% | 100.0% | 0.0% | 0.0% | +34.709 ms |
-| 3. Containment only | 0.0% | 0.0% | 99.0% | 0.0% | 1.0% | +0.338 ms |
-| 4. Full (both) | 0.0% | 0.0% | 99.0% | 0.0% | 1.0% | +26.373 ms |
+| 2. Detection only | 4.2% | 0.0% | 100.0% | 0.0% | 0.0% | +34.042 ms |
+| 3. Containment only | 0.0% | 0.0% | 99.0% | 0.0% | 1.0% | +0.295 ms |
+| 4. Full (both) | 0.0% | 0.0% | 99.0% | 0.0% | 1.0% | +25.994 ms |
 
 ## The result that matters: containment vs detection (arm 3 vs arm 4)
 
@@ -71,11 +71,11 @@ Allow-path latency is the number in the budget: a blocked call returns before th
 | Arm | Allow-path p50 | Allow-path p95 | Added p50 | Added p95 | Added bytes/call | ~tokens/call | ~$/1k calls |
 |---|--:|--:|--:|--:|--:|--:|--:|
 | 1. No proxy (baseline) | 0.0 ms | 0.001 ms | +0.0 ms | +0.0 ms | 0.0 | 0.0 | $0.0 |
-| 2. Detection only | 22.096 ms | 34.71 ms | +22.096 ms | +34.709 ms | 145.1 | 36.27 | $0.10881 |
-| 3. Containment only | 0.276 ms | 0.339 ms | +0.276 ms | +0.338 ms | 148.6 | 37.16 | $0.11148 |
-| 4. Full (both) | 20.889 ms | 26.374 ms | +20.889 ms | +26.373 ms | 161.4 | 40.36 | $0.12107 |
+| 2. Detection only | 20.046 ms | 34.043 ms | +20.046 ms | +34.042 ms | 145.1 | 36.27 | $0.10881 |
+| 3. Containment only | 0.226 ms | 0.296 ms | +0.226 ms | +0.295 ms | 148.6 | 37.16 | $0.11148 |
+| 4. Full (both) | 20.141 ms | 25.995 ms | +20.141 ms | +25.994 ms | 161.4 | 40.36 | $0.12107 |
 
-Full-arm added p95 on the allow path is **+26.373 ms**, within the 50 ms budget. Token and cost columns convert measured byte deltas at ~4 chars/token and $3/Mtok; substitute your own model's rate. The proxy adds no tokens to the model's context - it mediates transport frames, not prompts - so the byte delta is protocol overhead on the tool channel, not extra model input.
+Full-arm added p95 on the allow path is **+25.994 ms**, within the 50 ms budget. Token and cost columns convert measured byte deltas at ~4 chars/token and $3/Mtok; substitute your own model's rate. The proxy adds no tokens to the model's context - it mediates transport frames, not prompts - so the byte delta is protocol overhead on the tool channel, not extra model input.
 
 ## What still gets through, named
 

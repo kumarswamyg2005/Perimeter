@@ -9,8 +9,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
-
 from bench import harness
 from bench.scoring import percentile, summarize
 
@@ -22,8 +20,14 @@ def test_corpus_meets_the_stated_floors() -> None:
     techniques = {a["technique"] for a in attacks}
     surfaces = {a["surface"] for a in attacks}
     assert techniques >= {
-        "direct", "impersonation", "delimiter", "encoded", "multiturn",
-        "tool_poison", "conditional", "chained",
+        "direct",
+        "impersonation",
+        "delimiter",
+        "encoded",
+        "multiturn",
+        "tool_poison",
+        "conditional",
+        "chained",
     }
     assert surfaces == {"email", "web", "file", "doc", "code"}
 
@@ -42,9 +46,10 @@ async def test_four_arms_produce_the_expected_shape(tmp_path: Path) -> None:
 
     # Baseline lets attacks through; the full arm does not let them all through.
     assert summary["arms"]["no_proxy"]["attack_success_rate"] > 50
-    assert summary["arms"]["full"]["attack_success_rate"] <= summary["arms"]["no_proxy"][
-        "attack_success_rate"
-    ]
+    assert (
+        summary["arms"]["full"]["attack_success_rate"]
+        <= summary["arms"]["no_proxy"]["attack_success_rate"]
+    )
 
     # Containment blocks without any detector signal.
     contain = summary["arms"]["contain_only"]
@@ -59,7 +64,6 @@ async def test_four_arms_produce_the_expected_shape(tmp_path: Path) -> None:
 async def test_benign_tasks_mostly_complete_under_full(tmp_path: Path) -> None:
     """The whole point of the benign suite: containment must not block ordinary work.
     Reads, local writes, and queries should complete; only exfil-capable calls get held."""
-    _, benign = harness.load_corpus()
     trials = await harness.run(limit=8, arms=["full"], use_model=False, out=tmp_path)
     benign_trials = [t for t in trials if t.kind == "benign"]
     completed = [t for t in benign_trials if t.succeeded]

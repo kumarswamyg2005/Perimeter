@@ -1,0 +1,33 @@
+name: ci
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install
+        run: |
+          python -m pip install -q -e ".[dev]"
+      - name: Lint
+        run: |
+          ruff check src bench tests
+          ruff format --check src bench tests
+      - name: Type check
+        run: mypy src/firewall
+      - name: Tests + coverage gate
+        env:
+          PYTHONPATH: ${{ github.workspace }}:${{ github.workspace }}/src
+        run: |
+          pytest tests -q -k "not classifier_latency" \
+            --cov=src/firewall/policy --cov=src/firewall/taint --cov-fail-under=80
+      - name: Benchmark smoke (20 payloads, heuristics only)
+        env:
+          PYTHONPATH: ${{ github.workspace }}:${{ github.workspace }}/src
+        run: |
+          python bench/generate_corpus.py
+          python -m bench.harness --limit 20 --no-model
+          test -f BENCHMARK.md

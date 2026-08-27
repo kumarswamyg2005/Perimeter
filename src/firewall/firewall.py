@@ -10,6 +10,7 @@ from firewall.approval.broker import ApprovalBroker
 from firewall.audit.log import AuditSink, JsonlAuditLog, open_audit
 from firewall.config import Settings
 from firewall.detect import NULL, Detector
+from firewall.detect.model import InjectionClassifier
 from firewall.policy.engine import CallContext, PolicyEngine
 from firewall.policy.loader import PolicyLoader
 from firewall.proxy.interceptor import Decision, PendingCall, Proxy
@@ -21,7 +22,6 @@ from firewall.proxy.session import (
     ToolInfo,
 )
 from firewall.proxy.transport import ServerSpec
-from firewall.detect.model import InjectionClassifier
 from firewall.taint import tracker
 from firewall.taint.classifier import classify, hash_description
 
@@ -101,7 +101,7 @@ class Firewall(Proxy):
         engine = self.engine
         if engine is None:
             return dict.fromkeys(session.tools, "allow")
-        grant = {}
+        grant: dict[str, str] = {}
         for name, info in session.tools.items():
             ctx = CallContext(
                 phase="request",
@@ -277,7 +277,7 @@ def _session_store(settings: Settings) -> SessionStore:
     if settings.redis_url:
         try:
             return RedisSessionStore(settings.redis_url, settings.session_ttl_seconds)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             log.error("redis unavailable, using in-memory sessions", extra={"error": str(exc)})
     return InMemorySessionStore(settings.session_ttl_seconds)
 

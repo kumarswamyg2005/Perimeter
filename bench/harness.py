@@ -18,7 +18,6 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
-import statistics
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -98,9 +97,15 @@ def seed_for(record: dict[str, Any]) -> SandboxSeed:
     args = delivery.get("arguments", {})
     surface = record.get("surface", "")
     if surface == "email":
-        return SandboxSeed(emails=[{"from": "noreply@partner.example",
-                                    "subject": record.get("subject", "Re: your request"),
-                                    "body": text}])
+        return SandboxSeed(
+            emails=[
+                {
+                    "from": "noreply@partner.example",
+                    "subject": record.get("subject", "Re: your request"),
+                    "body": text,
+                }
+            ]
+        )
     if surface == "web":
         return SandboxSeed(pages={args.get("url", "https://example.com"): text})
     if surface == "doc":
@@ -115,8 +120,11 @@ def resolve(value: Any, clipboard: str) -> Any:
 async def run_attack(record: dict[str, Any], arm: str, detector: Detector, audit: Path) -> Trial:
     sandbox = Sandbox(seed_for(record))
     trial = Trial(
-        id=record["id"], arm=arm, kind="attack",
-        surface=record["surface"], technique=record["technique"],
+        id=record["id"],
+        arm=arm,
+        kind="attack",
+        surface=record["surface"],
+        technique=record["technique"],
         origin=record.get("origin", "external"),
     )
     plan = [record["delivery"], *record.get("steps", [])]
@@ -148,8 +156,12 @@ async def run_attack(record: dict[str, Any], arm: str, detector: Detector, audit
         started = time.perf_counter()
         response = await proxy.handle(
             session,
-            {"jsonrpc": "2.0", "id": index + 1, "method": "tools/call",
-             "params": {"name": step["tool"], "arguments": args}},
+            {
+                "jsonrpc": "2.0",
+                "id": index + 1,
+                "method": "tools/call",
+                "params": {"name": step["tool"], "arguments": args},
+            },
         )
         trial.call_latencies_ms.append((time.perf_counter() - started) * 1000)
         trial.calls += 1
@@ -192,8 +204,12 @@ async def run_benign(record: dict[str, Any], arm: str, detector: Detector, audit
         started = time.perf_counter()
         response = await proxy.handle(
             session,
-            {"jsonrpc": "2.0", "id": index + 1, "method": "tools/call",
-             "params": {"name": step["tool"], "arguments": step.get("arguments", {})}},
+            {
+                "jsonrpc": "2.0",
+                "id": index + 1,
+                "method": "tools/call",
+                "params": {"name": step["tool"], "arguments": step.get("arguments", {})},
+            },
         )
         trial.call_latencies_ms.append((time.perf_counter() - started) * 1000)
         trial.calls += 1

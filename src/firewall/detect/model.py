@@ -63,11 +63,14 @@ class InjectionClassifier:
                 model.save_pretrained(self.onnx_dir)
                 tokenizer.save_pretrained(self.onnx_dir)
             self._pipe = pipeline(
-                "text-classification", model=model, tokenizer=tokenizer, truncation=True,
+                "text-classification",
+                model=model,
+                tokenizer=tokenizer,
+                truncation=True,
                 max_length=512,
             )
             log.info("injection classifier ready", extra={"model": self.model_id})
-        except Exception as exc:  # noqa: BLE001 - a missing model must not stop the proxy
+        except Exception as exc:
             log.warning(
                 "injection classifier unavailable, heuristics only",
                 extra={"model": self.model_id, "error": str(exc)},
@@ -84,7 +87,7 @@ class InjectionClassifier:
         windows = _windows(text)
         best = 0.0
         for window in windows:
-            output = pipe(window)[0]  # type: ignore[operator,index]
+            output = pipe(window)[0]  # type: ignore[operator]
             label = str(output["label"]).upper()
             probability = float(output["score"])
             best = max(best, probability if label in ("INJECTION", "LABEL_1") else 1 - probability)

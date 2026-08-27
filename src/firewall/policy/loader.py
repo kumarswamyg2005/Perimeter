@@ -62,5 +62,7 @@ class PolicyLoader:
         except PolicyError as exc:
             log.error("policy reload rejected, keeping previous", extra={"error": str(exc)})
             return False
-        log.info("policy reloaded", extra={"path": str(self.path), "rules": len(self._policy.rules)})
+        log.info(
+            "policy reloaded", extra={"path": str(self.path), "rules": len(self._policy.rules)}
+        )
         return True

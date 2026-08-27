@@ -22,7 +22,6 @@ def register_approval_routes(app: FastAPI, proxy: Proxy) -> None:
     from fastapi import HTTPException
     from fastapi.responses import HTMLResponse
 
-
     @app.get("/approvals")
     async def list_approvals() -> list[dict[str, Any]]:
         return [r.model_dump(mode="json") for r in broker.pending()]
@@ -37,7 +36,8 @@ def register_approval_routes(app: FastAPI, proxy: Proxy) -> None:
 
     @app.get("/audit/tail")
     async def audit_tail(limit: int = 50) -> list[dict[str, Any]]:
-        return proxy.audit.tail(limit) if getattr(proxy, "audit", None) else []
+        audit = getattr(proxy, "audit", None)
+        return audit.tail(limit) if audit else []
 
     @app.get("/dashboard", response_class=HTMLResponse)
     async def dashboard() -> str:

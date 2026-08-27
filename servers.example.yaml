@@ -1,0 +1,8 @@
+# The tool servers this proxy fronts. Point your MCP client at the proxy instead of these.
+servers:
+  - name: filesystem
+    transport: stdio
+    command: ["npx", "-y", "@modelcontextprotocol/server-filesystem", "/workspace"]
+  # - name: web
+  #   transport: http
+  #   url: http://localhost:9001/mcp

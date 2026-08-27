@@ -164,7 +164,7 @@ class Proxy:
             }
         except NoSuchMethod:
             return error_frame(request_id, METHOD_NOT_FOUND, f"unknown method {method}", "no-route")
-        except Exception as exc:  # noqa: BLE001 - never leak a traceback to the client
+        except Exception as exc:
             log.exception("proxy failure", extra={"correlation_id": correlation_id})
             return error_frame(request_id, INTERNAL_ERROR, str(exc), "proxy-error")
         return {"jsonrpc": "2.0", "id": request_id, "result": result}
@@ -178,7 +178,7 @@ class Proxy:
         for client in self.upstreams.values():
             try:
                 await client.notify(method, params)
-            except Exception:  # noqa: BLE001
+            except Exception:
                 log.warning("notification drop", extra={"server": client.name, "method": method})
 
     async def _handle_initialize(self, session: Session, params: dict[str, Any]) -> Any:
@@ -208,7 +208,7 @@ class Proxy:
         for client in self.upstreams.values():
             try:
                 result = await client.request("tools/list", {})
-            except (UpstreamError, Exception):  # noqa: BLE001
+            except (UpstreamError, Exception):
                 log.warning("tools/list failed", extra={"server": client.name})
                 continue
             for tool in result.get("tools", []):
@@ -305,9 +305,7 @@ class Proxy:
         """Decide what happens to an outbound tool call. Phase 2 overrides this."""
         return Decision(action="allow", rule_id="passthrough")
 
-    async def decide_result(
-        self, session: Session, call: PendingCall, result: Any
-    ) -> Any:
+    async def decide_result(self, session: Session, call: PendingCall, result: Any) -> Any:
         """Inspect and possibly rewrite a tool result. Phase 3 overrides this."""
         return result
 

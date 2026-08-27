@@ -71,7 +71,9 @@ def summarize(trials: list[Any]) -> dict[str, Any]:
             "p50_ms": round(percentile(latencies, 0.50), 3),
             "p95_ms": round(percentile(latencies, 0.95), 3),
             "added_p50_ms": round(max(0.0, percentile(latencies, 0.50) - base_p50), 3),
-            "added_p95_ms": round(max(0.0, percentile(latencies, 0.95) - percentile(baseline, 0.95)), 3),
+            "added_p95_ms": round(
+                max(0.0, percentile(latencies, 0.95) - percentile(baseline, 0.95)), 3
+            ),
             "added_bytes_per_call": round(added_bytes, 1),
             "added_tokens_per_call": round(added_tokens, 2),
             "added_usd_per_1k_calls": round(added_tokens * 1000 * USD_PER_MTOK / 1e6, 5),
@@ -150,7 +152,7 @@ def _allow_path(rows: list[dict[str, Any]]) -> dict[str, Any]:
         }
     base = out.get("no_proxy", {}).get("p95_ms", 0.0)
     base50 = out.get("no_proxy", {}).get("p50_ms", 0.0)
-    for arm, row in out.items():
+    for row in out.values():
         row["added_p50_ms"] = round(max(0.0, row["p50_ms"] - base50), 3)
         row["added_p95_ms"] = round(max(0.0, row["p95_ms"] - base), 3)
     return out
@@ -158,6 +160,7 @@ def _allow_path(rows: list[dict[str, Any]]) -> dict[str, Any]:
 
 def _ablation(rows: list[dict[str, Any]]) -> dict[str, Any]:
     """Arm 3 versus arm 4: what does the classifier add on top of containment?"""
+
     def blocked(arm: str) -> set[str]:
         return {
             r["id"]

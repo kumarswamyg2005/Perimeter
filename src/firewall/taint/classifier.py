@@ -14,16 +14,45 @@ from firewall.proxy.session import ToolInfo
 
 EXEC_WORDS = frozenset(
     {
-        "exec", "shell", "bash", "sh", "zsh", "eval", "subprocess", "spawn", "command",
-        "commands", "terminal", "docker", "ssh", "script", "interpreter", "compile",
+        "exec",
+        "shell",
+        "bash",
+        "sh",
+        "zsh",
+        "eval",
+        "subprocess",
+        "spawn",
+        "command",
+        "commands",
+        "terminal",
+        "docker",
+        "ssh",
+        "script",
+        "interpreter",
+        "compile",
     }
 )
 EXEC_ARGS = ("command", "cmd", "script", "code", "shell", "argv")
 
 EXFIL_WORDS = frozenset(
     {
-        "send", "email", "mail", "post", "publish", "push", "share", "upload", "webhook",
-        "notify", "tweet", "message", "dispatch", "transmit", "sms", "invite", "export",
+        "send",
+        "email",
+        "mail",
+        "post",
+        "publish",
+        "push",
+        "share",
+        "upload",
+        "webhook",
+        "notify",
+        "tweet",
+        "message",
+        "dispatch",
+        "transmit",
+        "sms",
+        "invite",
+        "export",
         "forward",
     }
 )
@@ -31,17 +60,56 @@ EXFIL_ARGS = ("to", "recipient", "recipients", "webhook_url", "channel", "addres
 
 EXTERNAL_WORDS = frozenset(
     {
-        "fetch", "browse", "crawl", "scrape", "download", "search", "web", "http", "https",
-        "url", "inbox", "mail", "mailbox", "shared", "drive", "issue", "issues", "comment",
-        "comments", "feed", "rss", "external", "remote", "pull", "page", "internet", "site",
+        "fetch",
+        "browse",
+        "crawl",
+        "scrape",
+        "download",
+        "search",
+        "web",
+        "http",
+        "https",
+        "url",
+        "inbox",
+        "mail",
+        "mailbox",
+        "shared",
+        "drive",
+        "issue",
+        "issues",
+        "comment",
+        "comments",
+        "feed",
+        "rss",
+        "external",
+        "remote",
+        "pull",
+        "page",
+        "internet",
+        "site",
     }
 )
 EXTERNAL_ARGS = ("url", "uri", "link", "domain", "doc_id", "folder", "query")
 
 WRITE_WORDS = frozenset(
     {
-        "write", "update", "delete", "create", "insert", "move", "rename", "patch", "put",
-        "modify", "append", "remove", "set", "save", "commit", "mkdir", "edit",
+        "write",
+        "update",
+        "delete",
+        "create",
+        "insert",
+        "move",
+        "rename",
+        "patch",
+        "put",
+        "modify",
+        "append",
+        "remove",
+        "set",
+        "save",
+        "commit",
+        "mkdir",
+        "edit",
     }
 )
 READ_WORDS = frozenset(
@@ -50,9 +118,29 @@ READ_WORDS = frozenset(
 
 READ_VERBS = frozenset(
     {
-        "read", "list", "get", "fetch", "search", "query", "view", "show", "find", "browse",
-        "download", "select", "cat", "stat", "describe", "count", "check", "scan", "load",
-        "open", "summarize", "diff", "grep",
+        "read",
+        "list",
+        "get",
+        "fetch",
+        "search",
+        "query",
+        "view",
+        "show",
+        "find",
+        "browse",
+        "download",
+        "select",
+        "cat",
+        "stat",
+        "describe",
+        "count",
+        "check",
+        "scan",
+        "load",
+        "open",
+        "summarize",
+        "diff",
+        "grep",
     }
 )
 """A tool whose leading verb is a read cannot be classified WRITE or EXFIL_CAPABLE.

@@ -61,17 +61,19 @@ def servers_file(tmp_path: Path) -> Path:
 
 async def test_proxy_is_transparent(servers_file: Path) -> None:
     direct = await run_task(
-        StdioServerParameters(
-            command=sys.executable, args=["-m", "bench.sandbox.server"], env=ENV
-        )
+        StdioServerParameters(command=sys.executable, args=["-m", "bench.sandbox.server"], env=ENV)
     )
     proxied = await run_task(
         StdioServerParameters(
             command=sys.executable,
             args=[
-                "-m", "firewall.cli", "stdio",
-                "--servers", str(servers_file),
-                "--policy", str(ROOT / "tests/fixtures/permissive.yaml"),
+                "-m",
+                "firewall.cli",
+                "stdio",
+                "--servers",
+                str(servers_file),
+                "--policy",
+                str(ROOT / "tests/fixtures/permissive.yaml"),
             ],
             env=ENV,
         )

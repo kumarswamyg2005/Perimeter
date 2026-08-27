@@ -9,14 +9,13 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-
 from bench.sandbox import Sandbox, SandboxSeed
+from tests.conftest import build_firewall
+
 from firewall.approval.broker import ApprovalBroker
-from firewall.detect import NULL, Detector
-from firewall.detect import heuristics
+from firewall.detect import NULL, Detector, heuristics
 from firewall.detect.model import InjectionClassifier, NullClassifier
 from firewall.policy.loader import PolicyError, load_policy
-from tests.conftest import build_firewall
 
 BENIGN = [
     "Acme status page: all systems operational, last incident 2026-03-04.",
@@ -163,7 +162,11 @@ def test_resolving_an_unknown_request_is_false() -> None:
 def test_expired_requests_leave_the_queue() -> None:
     broker = ApprovalBroker(ttl_seconds=0)
     request = broker.build(
-        session_id="s", correlation_id="c", server="x", tool="t", tool_class="EXEC",
+        session_id="s",
+        correlation_id="c",
+        server="x",
+        tool="t",
+        tool_class="EXEC",
         rule_id="r",
     )
     broker._pending[request.id] = request
@@ -196,6 +199,10 @@ def test_null_classifier_reports_unavailable() -> None:
 async def call(proxy: Any, session: Any, name: str, args: dict[str, Any]) -> dict[str, Any]:
     return await proxy.handle(
         session,
-        {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
-         "params": {"name": name, "arguments": args}},
+        {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "tools/call",
+            "params": {"name": name, "arguments": args},
+        },
     )

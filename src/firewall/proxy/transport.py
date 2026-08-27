@@ -225,7 +225,7 @@ class UpstreamClient:
         while True:
             try:
                 frame = await self._transport.receive()
-            except Exception:  # noqa: BLE001 - transport death must not wedge callers
+            except Exception:
                 frame = None
             if frame is None:
                 break
@@ -326,9 +326,7 @@ def create_http_app(proxy: Proxy) -> FastAPI:
         headers = {"Mcp-Session-Id": session.id}
         if result is None:
             return Response(status_code=202, headers=headers)
-        return Response(
-            content=json.dumps(result), media_type="application/json", headers=headers
-        )
+        return Response(content=json.dumps(result), media_type="application/json", headers=headers)
 
     register_approval_routes(app, proxy)
     return app

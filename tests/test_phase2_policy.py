@@ -112,11 +112,15 @@ def test_all_keys_must_hold(engine: PolicyEngine) -> None:
         )
     )
     assert engine_.evaluate(ctx(tool_class="WRITE")).rule_id == "narrow"
-    assert engine_.evaluate(ctx(tool_class="WRITE", session_tainted=True)).rule_id == "policy-default"
+    assert (
+        engine_.evaluate(ctx(tool_class="WRITE", session_tainted=True)).rule_id == "policy-default"
+    )
 
 
 def test_tool_glob() -> None:
-    policy = Policy(default="block", rules=[Rule(id="g", match=Match(tool="sandbox:send_*"), action="allow")])
+    policy = Policy(
+        default="block", rules=[Rule(id="g", match=Match(tool="sandbox:send_*"), action="allow")]
+    )
     e = PolicyEngine(policy)
     assert e.evaluate(ctx(tool="send_email")).rule_id == "g"
     assert e.evaluate(ctx(tool="read_file")).rule_id == "policy-default"
@@ -131,7 +135,10 @@ def test_path_prefix_requires_a_path_argument(engine: PolicyEngine) -> None:
     """A call with no path argument cannot satisfy a path_prefix rule; it falls through."""
     result = engine.evaluate(ctx(tool="db_query", arguments={"sql": "select 1"}))
     assert result.rule_id == "allow-read-local"
-    assert PolicyEngine(load_policy(DEFAULT))._path_prefix("/workspace", ctx(arguments={"sql": "x"})) is False
+    assert (
+        PolicyEngine(load_policy(DEFAULT))._path_prefix("/workspace", ctx(arguments={"sql": "x"}))
+        is False
+    )
 
 
 def test_args_and_result_literals() -> None:
@@ -184,6 +191,7 @@ def test_hot_reload_keeps_previous_policy_on_bad_edit(tmp_path: Path) -> None:
 
     path.write_text(yaml.safe_dump({"default": "allow", "rules": []}))
     import os
+
     os.utime(path, (0, 0))
     assert loader.policy.default == "allow"
 

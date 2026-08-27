@@ -13,9 +13,9 @@ from typing import Any
 import httpx
 import pytest
 import uvicorn
+from bench.sandbox import Sandbox
 from fastapi import FastAPI, Request
 
-from bench.sandbox import Sandbox
 from firewall.firewall import Firewall
 from firewall.proxy.session import InMemorySessionStore
 from firewall.proxy.transport import ServerSpec, create_http_app

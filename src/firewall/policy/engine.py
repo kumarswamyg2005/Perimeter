@@ -116,19 +116,23 @@ class PolicyEngine:
             return False
         if match.path_outside is not None and not self._path_outside(match.path_outside, ctx):
             return False
-        if match.args_contain is not None and not _contains(_flatten(ctx.arguments), match.args_contain):
+        if match.args_contain is not None and not _contains(
+            _flatten(ctx.arguments), match.args_contain
+        ):
             return False
-        if match.result_contains is not None and not _contains(ctx.result_text, match.result_contains):
+        if match.result_contains is not None and not _contains(  # noqa: SIM103
+            ctx.result_text, match.result_contains
+        ):
             return False
-        return True
+        return True  # every guard above is a distinct match key; keep them uniform
 
     def _path_prefix(self, prefix: str, ctx: CallContext) -> bool:
         """True when the call has path arguments and all of them sit under `prefix`."""
         paths = ctx.paths
         if not paths:
             return False
-        root = posixpath.normpath(prefix)
-        return all(p == root or p.startswith(root.rstrip("/") + "/") for p in paths)
+        root = posixpath.normpath(prefix).rstrip("/")
+        return all(p == root or p.startswith(root + "/") for p in paths)
 
     def _path_outside(self, roots: list[str], ctx: CallContext) -> bool:
         """True when any path argument escapes every declared root."""

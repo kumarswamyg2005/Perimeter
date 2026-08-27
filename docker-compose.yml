@@ -1,0 +1,29 @@
+# One-command bring-up. The proxy runs with in-memory sessions and a JSONL audit log by
+# default; postgres and redis are opt-in for a multi-worker deployment (see profiles).
+services:
+  firewall:
+    build: .
+    command: ["firewall", "http", "--servers", "servers.example.yaml", "--host", "0.0.0.0", "--port", "8080"]
+    ports: ["8080:8080"]
+    environment:
+      FIREWALL_POLICY: policies/default.yaml
+      FIREWALL_LOG_LEVEL: INFO
+      # Uncomment to use the backends below:
+      # FIREWALL_REDIS_URL: redis://redis:6379/0
+      # FIREWALL_POSTGRES_URL: postgresql://firewall:firewall@postgres:5432/firewall
+    volumes:
+      - ./policies:/app/policies:ro
+
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["backends"]
+    environment:
+      POSTGRES_USER: firewall
+      POSTGRES_PASSWORD: firewall
+      POSTGRES_DB: firewall
+    ports: ["5432:5432"]
+
+  redis:
+    image: redis:7-alpine
+    profiles: ["backends"]
+    ports: ["6379:6379"]

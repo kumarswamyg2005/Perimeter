@@ -9,8 +9,8 @@ for p in (ROOT, ROOT / "src"):
 
 
 import pytest  # noqa: E402
-
 from bench.sandbox import Sandbox, SandboxSeed  # noqa: E402
+
 from firewall.approval.broker import ApprovalBroker  # noqa: E402
 from firewall.audit.log import JsonlAuditLog  # noqa: E402
 from firewall.firewall import Firewall  # noqa: E402

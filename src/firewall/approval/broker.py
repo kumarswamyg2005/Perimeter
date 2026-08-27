@@ -84,7 +84,7 @@ class ApprovalBroker:
         try:
             timeout = (request.expires_at - dt.datetime.now(dt.UTC)).total_seconds()
             verdict = await asyncio.wait_for(future, timeout=max(0.0, timeout))
-        except (TimeoutError, asyncio.TimeoutError):
+        except TimeoutError:
             verdict = Verdict(approved=False, actor="timeout", at=dt.datetime.now(dt.UTC))
             log.warning("approval timed out, denying", extra={"approval_id": request.id})
         finally:

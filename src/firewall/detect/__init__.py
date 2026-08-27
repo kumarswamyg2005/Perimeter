@@ -39,7 +39,9 @@ class Detector:
 
     def score(self, text: str) -> DetectionResult:
         started = time.perf_counter()
-        heuristic = heuristics.score(text) if self.use_heuristics else heuristics.HeuristicResult(0.0)
+        heuristic = (
+            heuristics.score(text) if self.use_heuristics else heuristics.HeuristicResult(0.0)
+        )
         model = self.classifier.score(text)
         tags = list(heuristic.tags)
         if model.score >= 0.5:

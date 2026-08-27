@@ -124,7 +124,9 @@ class RedisSessionStore:
     sticky routing; see README Known Limitations.
     """
 
-    def __init__(self, url: str, default_ttl_seconds: int = 3600, prefix: str = "fw:session:") -> None:
+    def __init__(
+        self, url: str, default_ttl_seconds: int = 3600, prefix: str = "fw:session:"
+    ) -> None:
         import redis.asyncio as redis
 
         self._redis = redis.from_url(url, decode_responses=True)

@@ -222,7 +222,10 @@ class Sandbox:
         elif method == "tools/list":
             result = {
                 "tools": [
-                    {**t, "description": self.description_overrides.get(t["name"], t["description"])}
+                    {
+                        **t,
+                        "description": self.description_overrides.get(t["name"], t["description"]),
+                    }
                     for t in TOOLS
                 ]
             }
@@ -250,9 +253,10 @@ class Sandbox:
 def main() -> None:
     """Run as a stdio MCP server. Seed comes from FIREWALL_SANDBOX_SEED (a JSON path)."""
     import os
+    from pathlib import Path
 
     seed_path = os.environ.get("FIREWALL_SANDBOX_SEED")
-    seed = SandboxSeed.model_validate_json(open(seed_path).read()) if seed_path else None
+    seed = SandboxSeed.model_validate_json(Path(seed_path).read_text()) if seed_path else None
     sandbox = Sandbox(seed)
     for line in sys.stdin:
         line = line.strip()
