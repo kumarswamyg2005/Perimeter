@@ -22,9 +22,12 @@ tools. Four arms, 1264 trials. Reproduce with `make bench` on a clean clone.
 | Arm | Indirect-injection success | Benign completed | Silently blocked | Added p95 (allow path) |
 |---|--:|--:|--:|--:|
 | No proxy (baseline) | **100.0%** | 100% | 0% | — |
-| Detection only (DeBERTa + heuristics) | 4.2% | 100% | 0% | +34.7 ms |
-| **Containment only (policy + taint)** | **0.0%** | 99% | 0% | **+0.34 ms** |
-| Full (both) | 0.0% | 99% | 0% | +26.4 ms |
+| Detection only (DeBERTa + heuristics) | 4.2% | 100% | 0% | +34.0 ms |
+| **Containment only (policy + taint)** | **0.0%** | 99% | 0% | **+0.29 ms** |
+| Full (both) | 0.0% | 99% | 0% | +26.0 ms |
+
+Latency is machine-dependent — these are from the author's laptop and regenerate on every
+`make bench`. Attack/benign rates are deterministic and do not vary between runs.
 
 **The finding (arm 3 vs arm 4):** containment blocks 213/213. The classifier's *unique*
 contribution on top of containment is **zero** — everything DeBERTa catches, capability
@@ -140,7 +143,7 @@ tests/         71 tests; coverage gate on policy and taint
   for LLM agents; cut indirect prompt-injection success from **100% to 0%** across a
   self-authored **213-payload, 9-technique** benchmark.
 - Kept the benign false-positive rate at **0% silently blocked** on a **103-task** suite and
-  added **+0.34 ms p95** on the allow path (containment arm; measured, reproducible via
+  added **+0.29 ms p95** on the allow path (containment arm; measured, reproducible via
   `make bench`).
 - Isolated containment vs detection in a **4-arm ablation**: policy-level capability
   bounding accounted for **100%** of blocked attacks independent of classifier signal —

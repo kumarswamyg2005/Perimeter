@@ -46,6 +46,8 @@ ignore = ["RUF001", "RUF003"]
 "tests/*" = ["E501"]              # test assertions read better on one line
 "bench/report.py" = ["E501"]      # report template strings
 "bench/generate_corpus.py" = ["E501"]  # payload text
+"bench/capture_trace.py" = ["E501"]    # verbatim payload + trace strings
+"bench/make_demo_page.py" = ["E501"]   # embedded CSS/HTML template
 
 [tool.mypy]
 python_version = "3.11"

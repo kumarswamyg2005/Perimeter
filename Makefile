@@ -5,7 +5,7 @@ PY := $(VENV)/bin/python
 PIP := $(VENV)/bin/pip
 export PYTHONPATH := $(CURDIR):$(CURDIR)/src
 
-.PHONY: help venv install model lint type test cov corpus bench bench-smoke demo clean
+.PHONY: help venv install model lint type test cov corpus bench bench-smoke demo demo-page clean
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
@@ -45,6 +45,10 @@ bench-smoke: corpus ## 20-payload smoke used by CI (heuristics only, fast)
 
 demo: ## Run the poisoned-sandbox demo and print the live block
 	@$(PY) -m bench.demo
+
+demo-page: ## Record a real trace and regenerate the shareable demo page
+	@$(PY) bench/capture_trace.py
+	@$(PY) bench/make_demo_page.py
 
 clean: ## Remove caches and benchmark output
 	@rm -rf .pytest_cache .mypy_cache .ruff_cache .coverage bench/out htmlcov
