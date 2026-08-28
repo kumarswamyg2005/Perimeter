@@ -111,7 +111,6 @@ class StdioUpstream:
             try:
                 parsed: JSONRPCMessage = json.loads(text)
             except json.JSONDecodeError:
-                # ponytail: servers that print banners to stdout are common; skip, don't die.
                 log.warning("non-json line from upstream stdout", extra={"line": text[:200]})
                 continue
             return parsed
