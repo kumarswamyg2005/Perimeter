@@ -5,7 +5,7 @@ PY := $(VENV)/bin/python
 PIP := $(VENV)/bin/pip
 export PYTHONPATH := $(CURDIR):$(CURDIR)/src
 
-.PHONY: help venv install model lint type test cov corpus bench bench-smoke demo demo-page clean
+.PHONY: help venv install model lint type test cov corpus bench bench-smoke demo demo-page playground clean
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
@@ -45,6 +45,12 @@ bench-smoke: corpus ## 20-payload smoke used by CI (heuristics only, fast)
 
 demo: ## Run the poisoned-sandbox demo and print the live block
 	@$(PY) -m bench.demo
+
+playground: ## Serve the live testing console at http://localhost:8080/playground
+	@echo "  playground -> http://localhost:8080/playground"
+	@echo "  dashboard  -> http://localhost:8080/dashboard"
+	@PERIMETER_SANDBOX_SEED=bench/dev_seed.json \
+	  $(VENV)/bin/python -m perimeter.cli http --servers servers.dev.yaml --port 8080
 
 demo-page: ## Record a real trace and regenerate the shareable demo page
 	@$(PY) bench/capture_trace.py

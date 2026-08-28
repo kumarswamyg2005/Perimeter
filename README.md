@@ -70,8 +70,16 @@ call. See [THREAT_MODEL.md](THREAT_MODEL.md).
 make install          # venv + dependencies
 make test             # 71 tests, mypy strict, ruff clean
 make demo             # watch a poisoned page get contained, live
+make playground       # live testing console at localhost:8080/playground
 make bench            # reproduce every number above (downloads DeBERTa once)
 ```
+
+`make playground` boots the proxy in front of a deliberately poisonable sandbox and serves
+an interactive console: fire any tool call, watch the rule that fires, see the session
+taint flag flip and the capability grant narrow in real time, and approve or deny held
+calls yourself. Six preset scenarios cover the exfil chain, exec-after-taint, path escape,
+and the benign cases that must *not* be blocked. Every decision is the real policy engine
+— nothing on that page is simulated.
 
 Put the proxy in front of your own tool server by pointing your MCP client's command at
 `perimeter stdio --servers servers.yaml` instead of the server, or run the HTTP proxy:

@@ -1,0 +1,6 @@
+# Local testing setup: fronts the deliberately-poisonable benchmark sandbox.
+# Used by `make playground`. Never point a real deployment at this.
+servers:
+  - name: sandbox
+    transport: stdio
+    command: [".venv/bin/python", "-m", "bench.sandbox.server"]
